@@ -36,6 +36,7 @@ export const createOrderSchema = z.object(orderFields).superRefine((value, ctx) 
 });
 
 export const updateOrderSchema = z.object({
+  orderId: z.string().trim().min(1).max(100).optional(),
   invoiceNumber: z.string().trim().min(1).max(100).optional(),
   customerId: orderFields.customerId.optional(),
   items: orderFields.items,
