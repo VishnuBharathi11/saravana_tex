@@ -246,64 +246,53 @@ export function DataTable<T>({
         {toolbar}
       </div>
 
-      <div className="no-scrollbar mt-3 overflow-x-auto rounded-xl">
+      <div className="mt-3 space-y-2 md:hidden">
+        {slice.length === 0 ? (
+          <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{emptyMessage}</div>
+        ) : (
+          <div className="space-y-2">
+            {slice.map((row, i) => (
+              <div
+                key={rowKey(row)}
+                onClick={() => onRowClick?.(row)}
+                role={onRowClick ? "button" : undefined}
+                tabIndex={onRowClick ? 0 : undefined}
+                onKeyDown={(event) => { if (onRowClick && (event.key === "Enter" || event.key === " ")) onRowClick(row); }}
+                className={cn(
+                  "w-full min-w-0 rounded-xl border border-border/70 bg-white/55 p-3 text-left transition-colors",
+                  onRowClick && "cursor-pointer hover:bg-mint/25",
+                )}
+                style={{ animationDelay: `${i * 25}ms` }}
+              >
+                <div className="grid min-w-0 gap-2">
+                  {visible.map((c) => (
+                    <div key={c.key} className="grid min-w-0 grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-start gap-2">
+                      <span className="min-w-0 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">{c.header}</span>
+                      <span className={cn("min-w-0 break-words text-sm", c.className)}>{c.render ? c.render(row) : String(cellValue(row, c))}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="mt-3 hidden overflow-x-auto rounded-xl md:block">
         <table className="w-full min-w-[720px] border-separate border-spacing-0 text-sm">
           <thead className="sticky top-0 z-10">
             <tr>
               {visible.map((c) => (
-                <th
-                  key={c.key}
-                  onClick={() =>
-                    setSort((s) =>
-                      s?.key === c.key
-                        ? { key: c.key, dir: s.dir === "asc" ? "desc" : "asc" }
-                        : { key: c.key, dir: "asc" },
-                    )
-                  }
-                  className={cn(
-                    "cursor-pointer bg-secondary/70 px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-secondary-foreground uppercase backdrop-blur first:rounded-l-xl last:rounded-r-xl",
-                    c.className,
-                  )}
-                >
-                  {c.header}
-                </th>
+                <th key={c.key} onClick={() => setSort((s) => s?.key === c.key ? { key: c.key, dir: s.dir === "asc" ? "desc" : "asc" } : { key: c.key, dir: "asc" })} className={cn("cursor-pointer bg-secondary/70 px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-secondary-foreground uppercase backdrop-blur first:rounded-l-xl last:rounded-r-xl", c.className)}>{c.header}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {slice.map((row, i) => (
-              <tr
-                key={rowKey(row)}
-                onClick={() => onRowClick?.(row)}
-                className={cn(
-                  "page-enter transition-colors",
-                  onRowClick && "cursor-pointer hover:bg-mint/25",
-                )}
-                style={{ animationDelay: `${i * 25}ms` }}
-              >
-                {visible.map((c) => (
-                  <td
-                    key={c.key}
-                    className={cn(
-                      "border-b border-border/60 px-3 py-3 align-middle whitespace-nowrap",
-                      c.className,
-                    )}
-                  >
-                    {c.render ? c.render(row) : String(cellValue(row, c))}
-                  </td>
-                ))}
+              <tr key={rowKey(row)} onClick={() => onRowClick?.(row)} className={cn("page-enter transition-colors", onRowClick && "cursor-pointer hover:bg-mint/25")} style={{ animationDelay: `${i * 25}ms` }}>
+                {visible.map((c) => <td key={c.key} className={cn("border-b border-border/60 px-3 py-3 align-middle whitespace-nowrap", c.className)}>{c.render ? c.render(row) : String(cellValue(row, c))}</td>)}
               </tr>
             ))}
-            {slice.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={visible.length}
-                  className="px-3 py-10 text-center text-sm text-muted-foreground"
-                >
-                  {emptyMessage}
-                </td>
-              </tr>
-            ) : null}
+            {slice.length === 0 ? <tr><td colSpan={visible.length} className="px-3 py-10 text-center text-sm text-muted-foreground">{emptyMessage}</td></tr> : null}
           </tbody>
         </table>
       </div>
