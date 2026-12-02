@@ -87,19 +87,37 @@ function FollowUpsPage() {
           <div className="glass rounded-2xl p-8 text-center text-sm text-destructive">Unable to load follow-ups.</div>
         ) : (
           <div className="glass overflow-hidden rounded-2xl p-3 sm:p-4">
-            <div className="overflow-x-auto">
+            <div className="space-y-2 md:hidden">
+              {rows.length === 0 ? (
+                <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No {filter.toLowerCase()} follow-ups found.</div>
+              ) : rows.map((followUp) => (
+                <div key={followUp.id} className="w-full min-w-0 rounded-xl border border-border/70 bg-white/55 p-3">
+                  <button type="button" className="w-full min-w-0 text-left" onClick={() => navigate({ to: followUp.relatedType === "Lead" ? "/leads/$id" : "/orders/$id", params: { id: followUp.relatedId } })}>
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <p className="min-w-0 break-words text-sm font-semibold">{followUp.title}</p>
+                      <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${followUp.priority === "High" ? "bg-destructive/12 text-destructive border-destructive/25" : followUp.priority === "Medium" ? "bg-sky/20 text-sky border-sky/30" : "bg-mint/40 text-primary border-primary/25"}`}>{followUp.priority}</span>
+                    </div>
+                    <div className="mt-2 grid gap-1 text-xs text-muted-foreground">
+                      <span className="break-words"><strong className="text-foreground">Related:</strong> {followUp.relatedName}</span>
+                      <span><strong className="text-foreground">Date:</strong> {formatDate(followUp.date)}</span>
+                      <span><strong className="text-foreground">Time:</strong> {formatTime(followUp.time)}</span>
+                      <span className="flex flex-wrap items-center gap-1"><strong className="text-foreground">Status:</strong> <StatusChip value={followUp.status} /></span>
+                    </div>
+                  </button>
+                  <div className="mt-2 flex flex-wrap items-center justify-end gap-1 border-t border-border/50 pt-2">
+                    {followUp.status !== "Completed" && <Button variant="ghost" size="icon" title="Complete" onClick={() => completeMutation.mutate(followUp.id)}><CheckCircle2 className="size-4" /></Button>}
+                    <Button variant="ghost" size="icon" title="Edit" onClick={() => setEditing(followUp)}><Pencil className="size-4" /></Button>
+                    <Button variant="ghost" size="icon" title="Delete" className="text-destructive" onClick={() => setDeleteTarget(followUp)}><Trash2 className="size-4" /></Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[760px] text-sm">
                 <thead><tr className="border-b border-border/60 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground"><th className="px-3 py-2">Title</th><th className="px-3 py-2">Related</th><th className="px-3 py-2">Date</th><th className="px-3 py-2">Time</th><th className="px-3 py-2">Priority</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Actions</th></tr></thead>
                 <tbody>
                   {rows.map((followUp) => (
-                    <tr
-                      key={followUp.id}
-                      className="cursor-pointer border-b border-border/50 hover:bg-mint/20"
-                      onClick={() => navigate({
-                        to: followUp.relatedType === "Lead" ? "/leads/$id" : "/orders/$id",
-                        params: { id: followUp.relatedId },
-                      })}
-                    >
+                    <tr key={followUp.id} className="cursor-pointer border-b border-border/50 hover:bg-mint/20" onClick={() => navigate({ to: followUp.relatedType === "Lead" ? "/leads/$id" : "/orders/$id", params: { id: followUp.relatedId } })}>
                       <td className="px-3 py-3 font-medium">{followUp.title}</td><td className="px-3 py-3">{followUp.relatedName}</td><td className="px-3 py-3 whitespace-nowrap">{formatDate(followUp.date)}</td><td className="px-3 py-3 whitespace-nowrap">{formatTime(followUp.time)}</td><td className="px-3 py-3"><span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${followUp.priority === "High" ? "bg-destructive/12 text-destructive border-destructive/25" : followUp.priority === "Medium" ? "bg-sky/20 text-sky border-sky/30" : "bg-mint/40 text-primary border-primary/25"}`}>{followUp.priority}</span></td><td className="px-3 py-3"><StatusChip value={followUp.status} /></td>
                       <td className="px-3 py-3"><div className="flex items-center gap-1">{followUp.status !== "Completed" && <Button variant="ghost" size="icon" title="Complete" onClick={(event) => { event.stopPropagation(); completeMutation.mutate(followUp.id); }}><CheckCircle2 className="size-4" /></Button>}<Button variant="ghost" size="icon" title="Edit" onClick={(event) => { event.stopPropagation(); setEditing(followUp); }}><Pencil className="size-4" /></Button><Button variant="ghost" size="icon" title="Delete" className="text-destructive" onClick={(event) => { event.stopPropagation(); setDeleteTarget(followUp); }}><Trash2 className="size-4" /></Button></div></td>
                     </tr>
