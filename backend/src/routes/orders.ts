@@ -68,7 +68,7 @@ orders.patch('/:id', async (c) => {
         db.prepare(`DELETE FROM orders WHERE id = ?`).bind(id),
         db.prepare(`INSERT INTO orders (id, invoice_number, customer_id, material, material_type, quantity, units, price, payment_status, status, employee_id, created_at, delivery_date, address, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(newOrderId, updated.invoiceNumber, customerId, updated.material, updated.materialType, updated.quantity, updated.units, updated.price, updated.paymentStatus, updated.status, employeeId, existing.created_at, updated.deliveryDate, updated.address, updated.notes),
         ...itemsToPersist.map((item) => db.prepare(`INSERT INTO order_items (id, order_id, material, material_type, quantity, units, price, delivery_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(item.id, newOrderId, item.material, item.materialType, item.quantity, item.units, item.price, item.deliveryDate)),
-        db.prepare(`UPDATE follow_ups SET related_id = ? WHERE related_type = 'Order' AND related_id = ?`).bind(newOrderId, id),
+        db.prepare(`UPDATE follow_ups SET related_id = ?, title = CASE WHEN title = ? THEN ? ELSE title END WHERE related_type = 'Order' AND related_id = ?`).bind(newOrderId, `Order follow-up · ${id}`, `Order follow-up · ${newOrderId}`, id),
         db.prepare(`UPDATE access_permissions SET resource_id = ? WHERE resource_type = 'Order' AND resource_id = ?`).bind(newOrderId, id),
         db.prepare(`UPDATE notifications SET target_id = ? WHERE type = 'ORDER' AND target_id = ?`).bind(newOrderId, id),
       ]);
