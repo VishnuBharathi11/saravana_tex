@@ -8,7 +8,7 @@ export const createCustomerSchema = z.object({
   address: z.string().trim().max(500).default(""),
   material: z.string().trim().max(100).default("Not specified"),
   units: z.string().trim().max(50).default("N/A"),
-  quantity: z.number().int().nonnegative().default(0),
+  quantity: z.number().int().positive().default(1),
   duration: z.string().trim().max(50).default("Not specified"),
   notes: z.string().trim().max(2000).default(""),
   employeeId: z.string().trim().min(1).optional(),
