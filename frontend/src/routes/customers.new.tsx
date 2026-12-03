@@ -84,7 +84,7 @@ function NewCustomer() {
       address: d.address?.trim() ?? "",
       material: d.material?.trim() || "Not specified",
       units: d.units || "N/A",
-      quantity: d.quantity ?? 0,
+      quantity: d.quantity && d.quantity > 0 ? d.quantity : 1,
       duration: d.duration?.trim() || "Not specified",
       notes: d.notes?.trim() ?? "",
       status: d.status ?? "Active",
