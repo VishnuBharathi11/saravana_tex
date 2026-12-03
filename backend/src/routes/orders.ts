@@ -73,7 +73,7 @@ orders.patch('/:id', async (c) => {
         db.prepare(`UPDATE notifications SET target_id = ? WHERE type = 'ORDER' AND target_id = ?`).bind(newOrderId, id),
       ]);
     } else {
-      await db.prepare(`UPDATE orders SET invoice_number = ?, customer_id = ?, material = ?, material_type = ?, quantity = ?, units = ?, price = ?, payment_status = ?, status = ?, employee_id = ?, delivery_date = ?, address = ?, notes = ? WHERE id = ?`).bind(updated.invoiceNumber, customerId, updated.material, updated.materialType, updated.quantity, updated.units, updated.price, updated.paymentStatus, employeeId, updated.deliveryDate, updated.address, updated.notes, id).run();
+      await db.prepare(`UPDATE orders SET invoice_number = ?, customer_id = ?, material = ?, material_type = ?, quantity = ?, units = ?, price = ?, payment_status = ?, status = ?, employee_id = ?, delivery_date = ?, address = ?, notes = ? WHERE id = ?`).bind(updated.invoiceNumber, customerId, updated.material, updated.materialType, updated.quantity, updated.units, updated.price, updated.paymentStatus, updated.status, employeeId, updated.deliveryDate, updated.address, updated.notes, id).run();
       if (items) await replaceOrderItems(db, id, items);
       else if (data.material || data.materialType || data.quantity !== undefined || data.units || data.price !== undefined) await replaceOrderItems(db, id, [{ material: updated.material, materialType: updated.materialType, quantity: updated.quantity, units: updated.units, price: updated.price, deliveryDate: updated.deliveryDate }]);
     }
