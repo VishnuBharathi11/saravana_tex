@@ -53,8 +53,8 @@ dashboard.get("/summary", async (c) => {
       .prepare(`
         SELECT
           COUNT(*) AS total,
-          SUM(CASE WHEN status = 'Active' THEN 1 ELSE 0 END) AS active_count,
-          SUM(CASE WHEN status = 'VIP' THEN 1 ELSE 0 END) AS vip_count
+          SUM(CASE WHEN activity_status = 'Active' THEN 1 ELSE 0 END) AS active_count,
+          SUM(CASE WHEN activity_status = 'Inactive' THEN 1 ELSE 0 END) AS inactive_count
         FROM customers
       `)
       .first<{
@@ -201,7 +201,7 @@ dashboard.get("/summary", async (c) => {
       customers: {
         total: Number(customerCounts?.total ?? 0),
         active: Number(customerCounts?.active_count ?? 0),
-        vip: Number(customerCounts?.vip_count ?? 0),
+        inactive: Number(customerCounts?.inactive_count ?? 0),
       },
 
       orders: {
