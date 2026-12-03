@@ -8,7 +8,7 @@ interface ApiDataResponse<T> {
 
 export interface DashboardSummary {
   leads: { total: number; new?: number; converted?: number };
-  customers: { total: number; active?: number; vip?: number };
+  customers: { total: number; active?: number; inactive?: number };
   orders: { total: number; totalValue?: number; pending?: number };
   followUps: { total: number; today?: number; completed?: number };
 }
