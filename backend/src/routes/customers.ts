@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { requireAuth } from "../middleware/auth";
+import { requireRole } from "../middleware/roles";
 import {
   canAccessRecord,
   getEmployeeScope,
@@ -30,6 +31,7 @@ const customers = new Hono<{
 }>();
 
 customers.use("*", requireAuth);
+customers.use("*", requireRole("Admin", "Sales Manager"));
 
 function mapCustomerRow(
   row: CustomerRecord,
