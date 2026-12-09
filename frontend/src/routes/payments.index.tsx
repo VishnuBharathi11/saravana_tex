@@ -143,7 +143,7 @@ function PaymentsPage() {
         ) : rows.length === 0 ? (
           <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">No payment records found.</div>
         ) : (
-          <div className="flex w-full min-w-0 flex-col gap-3">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {rows.map((payment) => (
               <PaymentCard
                 key={payment.id}
