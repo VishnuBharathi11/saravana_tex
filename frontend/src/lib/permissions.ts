@@ -39,8 +39,7 @@ export function canEditRecord(
   record: { employeeId: string } | null | undefined,
 ): boolean {
   if (!user || !record) return false;
-  if (isAdmin(user)) return true;
-  if (isSalesManager(user)) return record.employeeId === user.id;
+  if (isAdmin(user) || isSalesManager(user)) return true;
   return false;
 }
 
