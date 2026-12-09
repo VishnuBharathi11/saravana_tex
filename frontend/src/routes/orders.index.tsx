@@ -303,10 +303,7 @@ function OrdersPage() {
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={mobileQuery}
-                  onChange={(event) => {
-                    setMobileQuery(event.target.value);
-                    
-                  }}
+                  onChange={(event) => setMobileQuery(event.target.value)}
                   placeholder="Search orders, customers..."
                   className="h-11 rounded-xl border-0 bg-white/85 pl-10"
                 />
@@ -319,7 +316,7 @@ function OrdersPage() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="max-h-72 overflow-auto">
-                    <DropdownMenuRadioGroup value={emp} onValueChange={(value) => { setEmp(value);  }}>
+                    <DropdownMenuRadioGroup value={emp} onValueChange={(value) => { setEmp(value); }}>
                       {["All", ...employees.map((e) => e.name)].map((option) => (
                         <DropdownMenuRadioItem key={option} value={option}>{option === "All" ? "All employees" : option}</DropdownMenuRadioItem>
                       ))}
@@ -334,7 +331,7 @@ function OrdersPage() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
-                    <DropdownMenuRadioGroup value={status} onValueChange={(value) => { setStatus(value);  }}>
+                    <DropdownMenuRadioGroup value={status} onValueChange={(value) => { setStatus(value); }}>
                       {["All", ...ORDER_STATUSES].map((option) => (
                         <DropdownMenuRadioItem key={option} value={option}>{option === "All" ? "All statuses" : option}</DropdownMenuRadioItem>
                       ))}
@@ -349,7 +346,7 @@ function OrdersPage() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
-                    <DropdownMenuRadioGroup value={mobileSort} onValueChange={(value) => { setMobileSort(value as typeof mobileSort);  }}>
+                    <DropdownMenuRadioGroup value={mobileSort} onValueChange={(value) => { setMobileSort(value as typeof mobileSort); }}>
                       <DropdownMenuRadioItem value="default">Status order</DropdownMenuRadioItem>
                       <DropdownMenuRadioItem value="newest">Newest first</DropdownMenuRadioItem>
                       <DropdownMenuRadioItem value="oldest">Oldest first</DropdownMenuRadioItem>
