@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { getCustomer, updateCustomer, deleteCustomer, type UpdateCustomerInput } from "@/api/customers";
 import { getOrders } from "@/api/orders";
-import { getEmployees } from "@/api/employees";
+import { getEmployee } from "@/api/employees";
 import { toast } from "sonner";
 import type { Customer, Order } from "@/types";
 import { formatDate, formatDateTime } from "@/lib/date-time";
@@ -48,7 +48,7 @@ function CustomerDetail() {
 
   const customerQuery = useQuery({ queryKey: ["customers", id], queryFn: () => getCustomer(id), enabled: Boolean(user && id) });
   const ordersQuery = useQuery({ queryKey: ["orders"], queryFn: getOrders, enabled: Boolean(user) });
-  const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees, enabled: Boolean(user) });
+  const employeesQuery = useQuery({ queryKey: ["employees", id, "assigned"], queryFn: () => getEmployee(customerQuery.data?.employeeId ?? ""), enabled: Boolean(user && customerQuery.data?.employeeId) });
 
   const updateMutation = useMutation({
     mutationFn: (input: UpdateCustomerInput) => updateCustomer(id, input),
@@ -67,8 +67,7 @@ function CustomerDetail() {
   const customer = customerQuery.data;
   if (customerQuery.isError || !customer) return <AppShell><div className="glass rounded-2xl p-8 text-center"><p className="font-medium">Customer not found</p><Link to="/customers" className="mt-3 inline-block text-sm text-primary">Back to customers</Link></div></AppShell>;
 
-  const employees = employeesQuery.data ?? [];
-  const assignedEmployee = employees.find((e) => e.id === customer.employeeId);
+  const assignedEmployee = employeesQuery.data;
   const custOrders = (ordersQuery.data ?? []).filter((o) => o.customerId === customer.id);
   const paid = custOrders.filter((o) => o.paymentStatus === "Paid").reduce((a, o) => a + o.value, 0);
   const due = custOrders.filter((o) => o.paymentStatus !== "Paid").reduce((a, o) => a + o.value, 0);
