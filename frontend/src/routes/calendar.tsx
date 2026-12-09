@@ -72,8 +72,8 @@ function CalendarPage() {
   }, [events, followUpId, navigate]);
 
   if (!user) return null;
-  if (followUpsQuery.isPending || employeesQuery.isPending) return <AppShell plain><div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">Loading calendar...</div></AppShell>;
-  if (followUpsQuery.isError || employeesQuery.isError) return <AppShell plain><div className="glass rounded-2xl p-8 text-center"><p className="font-medium">Unable to load calendar data</p><p className="mt-1 text-sm text-muted-foreground">{(followUpsQuery.error ?? employeesQuery.error) instanceof Error ? (followUpsQuery.error ?? employeesQuery.error)?.message : "Please try again."}</p></div></AppShell>;
+  if (followUpsQuery.isPending || (user.role === "Admin" && employeesQuery.isPending)) return <AppShell plain><div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">Loading calendar...</div></AppShell>;
+  if (followUpsQuery.isError || (user.role === "Admin" && employeesQuery.isError)) return <AppShell plain><div className="glass rounded-2xl p-8 text-center"><p className="font-medium">Unable to load calendar data</p><p className="mt-1 text-sm text-muted-foreground">{(followUpsQuery.error ?? employeesQuery.error) instanceof Error ? (followUpsQuery.error ?? employeesQuery.error)?.message : "Please try again."}</p></div></AppShell>;
 
   return <AppShell plain><div className="min-w-0 space-y-4">
     <PageHeader title="Calendar" subtitle="Follow-ups, meetings and reminders across your pipeline" actions={{user.role !== "Collection Manager" && <Button className="gap-2 rounded-xl" onClick={() => setOpen(true)}><Plus className="size-4" /> Add Follow-up</Button>}} />
