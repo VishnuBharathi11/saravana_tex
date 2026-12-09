@@ -279,9 +279,11 @@ export function EmployeeProfile({
 }
 
 function EmployeeWorkload({ employee }: { employee: Employee }) {
-  const leadsQuery = useQuery({ queryKey: ["leads"], queryFn: getLeads });
-  const ordersQuery = useQuery({ queryKey: ["orders"], queryFn: getOrders });
-  const followUpsQuery = useQuery({ queryKey: ["follow-ups"], queryFn: getFollowUps });
+  const isAdmin = employee.role === "Admin";
+  const canViewOrders = isAdmin || employee.role === "Sales Manager";
+  const leadsQuery = useQuery({ queryKey: ["leads"], queryFn: getLeads, enabled: isAdmin });
+  const ordersQuery = useQuery({ queryKey: ["orders"], queryFn: getOrders, enabled: canViewOrders });
+  const followUpsQuery = useQuery({ queryKey: ["follow-ups"], queryFn: getFollowUps, enabled: true });
   const leads = leadsQuery.data ?? [];
   const orders = ordersQuery.data ?? [];
   const followUps = followUpsQuery.data ?? [];
@@ -305,18 +307,18 @@ function EmployeeWorkload({ employee }: { employee: Employee }) {
                 >
                   Follow-ups ({myFollowUps.length})
                 </TabsTrigger>
-                <TabsTrigger
+                {isAdmin && <TabsTrigger
                   value="leads"
                   className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm"
                 >
                   Leads Owned ({myLeads.length})
-                </TabsTrigger>
-                <TabsTrigger
+                </TabsTrigger>}
+                {canViewOrders && <TabsTrigger
                   value="orders"
                   className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm"
                 >
                   Orders Handled ({myOrders.length})
-                </TabsTrigger>
+                </TabsTrigger>}
               </TabsList>
 
               <TabsContent value="followups" className="m-0 space-y-4 outline-none text-left">
@@ -374,7 +376,7 @@ function EmployeeWorkload({ employee }: { employee: Employee }) {
                 </Tabs>
               </TabsContent>
 
-              <TabsContent value="leads" className="m-0 space-y-2 outline-none text-left">
+              {isAdmin && <TabsContent value="leads" className="m-0 space-y-2 outline-none text-left">
                 {myLeads.length > 0 ? (
                   myLeads.map((l) => (
                     <Link
@@ -395,9 +397,9 @@ function EmployeeWorkload({ employee }: { employee: Employee }) {
                 ) : (
                   <p className="p-4 text-center text-sm text-muted-foreground">No leads owned.</p>
                 )}
-              </TabsContent>
+              </TabsContent>}
 
-              <TabsContent value="orders" className="m-0 space-y-2 outline-none text-left">
+              {canViewOrders && <TabsContent value="orders" className="m-0 space-y-2 outline-none text-left">
                 {myOrders.length > 0 ? (
                   myOrders.map((o) => (
                     <Link
@@ -422,7 +424,7 @@ function EmployeeWorkload({ employee }: { employee: Employee }) {
                     No orders handled.
                   </p>
                 )}
-              </TabsContent>
+              </TabsContent>}
         </Tabs>
       </GlassCard>
     </div>
