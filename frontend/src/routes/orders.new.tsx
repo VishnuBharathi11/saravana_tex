@@ -25,7 +25,7 @@ const ORDER_STATUSES = ["Confirmed", "Pending", "Cancel"] as const;
 
 function NewOrder() {
   const user = useRequireAuth(); const navigate = useNavigate(); const queryClient = useQueryClient();
-  const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees, enabled: Boolean(user) });
+  const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees, enabled: Boolean(user && user.role === "Admin") });
   const customersQuery = useQuery({ queryKey: ["customers"], queryFn: getCustomers, enabled: Boolean(user) });
   const [picked, setPicked] = useState<Customer | null>(null); const [customerSearch, setCustomerSearch] = useState(""); const [items, setItems] = useState<CreateOrderItemInput[]>([emptyItem()]);
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
