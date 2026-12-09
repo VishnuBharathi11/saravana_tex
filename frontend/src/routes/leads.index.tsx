@@ -194,10 +194,7 @@ function LeadsPage() {
                   <Input
                     placeholder="Search leads, companies..."
                     value={leadSearch}
-                    onChange={(event) => {
-                      setLeadSearch(event.target.value);
-                      
-                    }}
+                    onChange={(event) => setLeadSearch(event.target.value)}
                     className="h-11 rounded-xl border-0 bg-white/85 pl-10"
                   />
                 </div>
@@ -210,7 +207,7 @@ function LeadsPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
-                      <DropdownMenuRadioGroup value={leadStatus} onValueChange={(value) => { setLeadStatus(value);  }}>
+                      <DropdownMenuRadioGroup value={leadStatus} onValueChange={(value) => { setLeadStatus(value); }}>
                         {["All", "Active", "Inactive"].map((option) => (
                           <DropdownMenuRadioItem key={option} value={option}>
                             {option === "All" ? "All statuses" : option}
@@ -227,7 +224,7 @@ function LeadsPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="max-h-72 overflow-auto">
-                      <DropdownMenuRadioGroup value={leadEmp} onValueChange={(value) => { setLeadEmp(value);  }}>
+                      <DropdownMenuRadioGroup value={leadEmp} onValueChange={(value) => { setLeadEmp(value); }}>
                         {["All", ...employees.map((e) => e.name)].map((option) => (
                           <DropdownMenuRadioItem key={option} value={option}>
                             {option === "All" ? "All employees" : option}
@@ -244,7 +241,7 @@ function LeadsPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
-                      <DropdownMenuRadioGroup value={leadSort} onValueChange={(value) => { setLeadSort(value as typeof leadSort);  }}>
+                      <DropdownMenuRadioGroup value={leadSort} onValueChange={(value) => { setLeadSort(value as typeof leadSort); }}>
                         <DropdownMenuRadioItem value="default">Status order</DropdownMenuRadioItem>
                         <DropdownMenuRadioItem value="newest">Newest first</DropdownMenuRadioItem>
                         <DropdownMenuRadioItem value="oldest">Oldest first</DropdownMenuRadioItem>
@@ -264,7 +261,6 @@ function LeadsPage() {
                   />
                 ))}
               </div>
-
             </div>
           )}
         </div>
