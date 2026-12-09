@@ -37,10 +37,10 @@ export const Route = createFileRoute("/employees/")({
       { title: "Employees - Saravana Traders CRM" },
       {
         name: "description",
-        content: "Admin view of the sales team, roles, status and access control.",
+        content: "Admin view of the team, user roles and status.",
       },
       { property: "og:title", content: "Employees - Saravana Traders CRM" },
-      { property: "og:description", content: "Team directory with roles and record level access." },
+      { property: "og:description", content: "Team directory with role-based application access." },
     ],
   }),
   component: EmployeesPage,
