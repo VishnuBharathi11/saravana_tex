@@ -202,6 +202,7 @@ export async function getEmployeeFromSession(
         id,
         name,
         role,
+        user_type,
         email,
         phone,
         status,
