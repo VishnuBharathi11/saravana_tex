@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/common/glass";
 import { StatusChip } from "@/components/common/status-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { getPayments, updatePaymentStatus, type PaymentRecord } from "@/api/payments";
 import { formatDate, formatDateTime } from "@/lib/date-time";
