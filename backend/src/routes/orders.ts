@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { requireAuth } from '../middleware/auth';
+import { requireRole } from '../middleware/roles';
 import { canAccessRecord, getEmployeeScope } from '../middleware/authorization';
 import type { AuthenticatedEmployee } from '../services/auth.service';
 import { createOrder, dbOrderStatus, getOrderItems, getOrderWithCustomer, replaceOrderItems, type OrderRecord } from '../services/order.service';
