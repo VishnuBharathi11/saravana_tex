@@ -98,7 +98,7 @@ function OrderMobileCard({
   const itemText = order.items?.map((item) => item.material).join(", ") || order.material;
   return (
     <article
-      className="rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm transition-colors hover:bg-white"
+      className="w-[320px] min-w-[320px] shrink-0 snap-start rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm transition-colors hover:bg-white"
       onClick={onOpen}
     >
       <div className="flex items-start justify-between gap-3">
