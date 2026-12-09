@@ -280,7 +280,7 @@ function OrdersPage() {
           subtitle={
             user.role === "Admin"
               ? `${orderedRows.length} orders · ${inr(orderedRows.reduce((a, o) => a + o.value, 0))} pipeline value`
-              : `${orderedRows.length} orders in CRM (Edit assigned only)`
+              : `${orderedRows.length} orders in CRM`
           }
           actions={
             <Button className="gap-2 rounded-xl" onClick={() => navigate({ to: "/orders/new" })}>
