@@ -107,7 +107,6 @@ function LeadsPage() {
   const [leadEmp, setLeadEmp] = useState("All");
   const [leadSearch, setLeadSearch] = useState("");
   const [leadSort, setLeadSort] = useState<"default" | "newest" | "oldest">("default");
-  const [leadPage, setLeadPage] = useState(0);
 
   const leadsQuery = useQuery({
     queryKey: ["leads"],
@@ -153,14 +152,6 @@ function LeadsPage() {
     return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
   });
 
-  const leadPageSize = 6;
-  const leadPages = Math.max(1, Math.ceil(orderedLeadRows.length / leadPageSize));
-  const currentLeadPage = Math.min(leadPage, leadPages - 1);
-  const visibleLeadRows = orderedLeadRows.slice(
-    currentLeadPage * leadPageSize,
-    currentLeadPage * leadPageSize + leadPageSize,
-  );
-
   return (
     <AppShell>
       <div className="space-y-4">
@@ -205,7 +196,7 @@ function LeadsPage() {
                     value={leadSearch}
                     onChange={(event) => {
                       setLeadSearch(event.target.value);
-                      setLeadPage(0);
+                      
                     }}
                     className="h-11 rounded-xl border-0 bg-white/85 pl-10"
                   />
@@ -219,7 +210,7 @@ function LeadsPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
-                      <DropdownMenuRadioGroup value={leadStatus} onValueChange={(value) => { setLeadStatus(value); setLeadPage(0); }}>
+                      <DropdownMenuRadioGroup value={leadStatus} onValueChange={(value) => { setLeadStatus(value);  }}>
                         {["All", "Active", "Inactive"].map((option) => (
                           <DropdownMenuRadioItem key={option} value={option}>
                             {option === "All" ? "All statuses" : option}
@@ -236,7 +227,7 @@ function LeadsPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="max-h-72 overflow-auto">
-                      <DropdownMenuRadioGroup value={leadEmp} onValueChange={(value) => { setLeadEmp(value); setLeadPage(0); }}>
+                      <DropdownMenuRadioGroup value={leadEmp} onValueChange={(value) => { setLeadEmp(value);  }}>
                         {["All", ...employees.map((e) => e.name)].map((option) => (
                           <DropdownMenuRadioItem key={option} value={option}>
                             {option === "All" ? "All employees" : option}
@@ -253,7 +244,7 @@ function LeadsPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
-                      <DropdownMenuRadioGroup value={leadSort} onValueChange={(value) => { setLeadSort(value as typeof leadSort); setLeadPage(0); }}>
+                      <DropdownMenuRadioGroup value={leadSort} onValueChange={(value) => { setLeadSort(value as typeof leadSort);  }}>
                         <DropdownMenuRadioItem value="default">Status order</DropdownMenuRadioItem>
                         <DropdownMenuRadioItem value="newest">Newest first</DropdownMenuRadioItem>
                         <DropdownMenuRadioItem value="oldest">Oldest first</DropdownMenuRadioItem>
@@ -263,8 +254,8 @@ function LeadsPage() {
                 </div>
               </div>
 
-              <div className="flex w-full min-w-0 flex-col gap-3">
-                {visibleLeadRows.map((lead) => (
+              <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {orderedLeadRows.map((lead) => (
                   <LeadCard
                     key={lead.id}
                     lead={lead}
@@ -274,35 +265,6 @@ function LeadsPage() {
                 ))}
               </div>
 
-              {visibleLeadRows.length === 0 && (
-                <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">
-                  {leads.length === 0 ? "No leads found." : "No leads match the current filters."}
-                </div>
-              )}
-
-              <div className="flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
-                <span>{orderedLeadRows.length} records · page {currentLeadPage + 1} of {leadPages}</span>
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-8"
-                    disabled={currentLeadPage === 0}
-                    onClick={() => setLeadPage(currentLeadPage - 1)}
-                  >
-                    <span className="text-lg">‹</span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-8"
-                    disabled={currentLeadPage >= leadPages - 1}
-                    onClick={() => setLeadPage(currentLeadPage + 1)}
-                  >
-                    <span className="text-lg">›</span>
-                  </Button>
-                </div>
-              </div>
             </div>
           )}
         </div>
