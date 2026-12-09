@@ -1,9 +1,6 @@
 import { Hono } from "hono";
 import { requireAuth } from "../middleware/auth";
-import {
-  getEmployeeScope,
-  canAccessRecord,
-} from "../middleware/authorization";
+import { canAccessRecord } from "../middleware/authorization";
 import type { AuthenticatedEmployee } from "../services/auth.service";
 import { getRelatedName, rollOverOverdueFollowUps } from "../services/followup.service";
 
@@ -25,7 +22,6 @@ dashboard.use("*", requireAuth);
 dashboard.get("/summary", async (c) => {
   const db = c.env.saravana_traders_db;
   const employee = c.get("employee");
-  const scope = await getEmployeeScope(db, employee.id);
 
   await rollOverOverdueFollowUps(db);
 
@@ -61,7 +57,7 @@ dashboard.get("/summary", async (c) => {
       .first<{
         total: number;
         active_count: number;
-        vip_count: number;
+        inactive_count: number;
       }>(),
 
     db
@@ -142,69 +138,6 @@ dashboard.get("/summary", async (c) => {
         paid_count: number;
       }>(),
   ]);
-
-  if (employee.role !== "Admin" && scope !== "FULL") {
-    const [
-      leads,
-      customers,
-      orders,
-      followUps,
-    ] = await Promise.all([
-      db
-        .prepare(`
-          SELECT id
-          FROM leads
-          WHERE employee_id = ?
-        `)
-        .bind(employee.id)
-        .all<{ id: string }>(),
-
-      db
-        .prepare(`
-          SELECT id
-          FROM customers
-          WHERE employee_id = ?
-        `)
-        .bind(employee.id)
-        .all<{ id: string }>(),
-
-      db
-        .prepare(`
-          SELECT id
-          FROM orders
-          WHERE employee_id = ?
-        `)
-        .bind(employee.id)
-        .all<{ id: string }>(),
-
-      db
-        .prepare(`
-          SELECT id
-          FROM follow_ups
-          WHERE employee_id = ?
-        `)
-        .bind(employee.id)
-        .all<{ id: string }>(),
-    ]);
-
-    return c.json({
-      success: true,
-      data: {
-        leads: {
-          total: leads.results.length,
-        },
-        customers: {
-          total: customers.results.length,
-        },
-        orders: {
-          total: orders.results.length,
-        },
-        followUps: {
-          total: followUps.results.length,
-        },
-      },
-    });
-  }
 
   const fullSummary = {
     leads: {
