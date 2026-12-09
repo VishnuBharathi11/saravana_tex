@@ -42,7 +42,7 @@ function NewCustomer() {
   const employeesQuery = useQuery({
     queryKey: ["employees"],
     queryFn: getEmployees,
-    enabled: Boolean(user),
+    enabled: Boolean(user && user.role === "Admin"),
   });
 
   const [d, setD] = useState<Partial<CreateCustomerInput>>({
