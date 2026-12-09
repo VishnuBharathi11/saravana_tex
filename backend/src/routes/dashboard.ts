@@ -5,7 +5,7 @@ import {
   canAccessRecord,
 } from "../middleware/authorization";
 import type { AuthenticatedEmployee } from "../services/auth.service";
-import { rollOverOverdueFollowUps } from "../services/followup.service";
+import { getRelatedName, rollOverOverdueFollowUps } from "../services/followup.service";
 
 type Bindings = {
   saravana_traders_db: D1Database;
@@ -305,22 +305,22 @@ dashboard.get("/follow-ups", async (c) => {
     rows = visible;
   }
 
-  return c.json({
-    success: true,
-    data: rows.map((row) => ({
-      id: row.id,
-      title: row.title,
-      description: row.description,
-      date: row.date,
-      time: row.time,
-      status: row.status,
-      priority: row.priority,
-      reminder: row.reminder === 1,
-      employeeId: row.employee_id,
-      relatedType: row.related_type,
-      relatedId: row.related_id,
-    })),
-  });
+  const data = await Promise.all(rows.map(async (row) => ({
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    date: row.date,
+    time: row.time,
+    status: row.status,
+    priority: row.priority,
+    reminder: row.reminder === 1,
+    employeeId: row.employee_id,
+    relatedType: row.related_type,
+    relatedId: row.related_id,
+    relatedName: (await getRelatedName(db, row.related_type, row.related_id)) ?? "Unknown",
+  })));
+
+  return c.json({ success: true, data });
 });
 
 export default dashboard;
