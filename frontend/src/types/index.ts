@@ -1,4 +1,4 @@
-export type Role = "Admin" | "Employee";
+export type Role = "Admin" | "Sales Manager" | "Collection Manager";
 export type LeadStatus = "New" | "Contacted" | "Interested" | "Negotiation" | "Converted" | "Lost";
 export type LeadActivityStatus = "Active" | "Inactive";
 export type OrderStatus = "Draft" | "Confirmed" | "Pending" | "Cancel" | "Processing" | "Packed" | "Dispatched" | "Delivered" | "Cancelled";
