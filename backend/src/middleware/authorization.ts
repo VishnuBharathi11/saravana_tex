@@ -76,6 +76,10 @@ export async function canAccessRecord(
 		return true;
 	}
 
+	if (employee.role === 'Sales Manager' && (resourceType === 'Customer' || resourceType === 'Order')) {
+		return true;
+	}
+
 	const scope = await getEmployeeScope(db, employee.id);
 
 	if (scope === 'FULL') {
