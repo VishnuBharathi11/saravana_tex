@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { requireAuth } from "../middleware/auth";
+import { requireRole } from "../middleware/roles";
 import {
   canAccessRecord,
   getEmployeeScope,
@@ -31,6 +32,7 @@ const followups = new Hono<{
 }>();
 
 followups.use("*", requireAuth);
+followups.use("*", requireRole("Admin", "Sales Manager"));
 
 followups.get("/", async (c) => {
   const db = c.env.saravana_traders_db;
@@ -40,13 +42,18 @@ followups.get("/", async (c) => {
 
   const scope = await getEmployeeScope(db, employee.id);
 
-  const result = await db
-    .prepare(`
+  const result = employee.role === "Admin"
+    ? await db.prepare(`
       SELECT *
       FROM follow_ups
       ORDER BY date DESC, time DESC
-    `)
-    .all<FollowUpRecord>();
+    `).all<FollowUpRecord>()
+    : await db.prepare(`
+      SELECT *
+      FROM follow_ups
+      WHERE employee_id = ?
+      ORDER BY date DESC, time DESC
+    `).bind(employee.id).all<FollowUpRecord>();
 
   let rows = result.results;
 
