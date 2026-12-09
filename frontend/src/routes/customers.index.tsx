@@ -189,7 +189,7 @@ function CustomersPage() {
             {customers.length === 0 ? "No customers found." : "No customers match the current filters."}
           </div>
         ) : (
-          <div className="flex w-full min-w-0 flex-col gap-3">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {rows.map((customer) => (
               <CustomerCard
                 key={customer.id}
