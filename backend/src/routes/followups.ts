@@ -32,7 +32,6 @@ const followups = new Hono<{
 }>();
 
 followups.use("*", requireAuth);
-followups.use("*", requireRole("Admin", "Sales Manager"));
 
 followups.get("/", async (c) => {
   const db = c.env.saravana_traders_db;
@@ -156,7 +155,7 @@ followups.get("/:id", async (c) => {
   });
 });
 
-followups.post("/", async (c) => {
+followups.post("/", requireRole("Admin", "Sales Manager"), async (c) => {
   const employee = c.get("employee");
 
   let body: unknown;
@@ -232,7 +231,7 @@ followups.post("/", async (c) => {
   }
 });
 
-followups.patch("/:id", async (c) => {
+followups.patch("/:id", requireRole("Admin", "Sales Manager"), async (c) => {
   const db = c.env.saravana_traders_db;
   const employee = c.get("employee");
   const id = c.req.param("id");
@@ -384,7 +383,7 @@ followups.patch("/:id", async (c) => {
   });
 });
 
-followups.delete("/:id", async (c) => {
+followups.delete("/:id", requireRole("Admin", "Sales Manager"), async (c) => {
   const db = c.env.saravana_traders_db;
   const employee = c.get("employee");
   const id = c.req.param("id");
@@ -440,7 +439,7 @@ followups.delete("/:id", async (c) => {
   });
 });
 
-followups.post("/:id/complete", async (c) => {
+followups.post("/:id/complete", requireRole("Admin", "Sales Manager"), async (c) => {
   const db = c.env.saravana_traders_db;
   const employee = c.get("employee");
   const id = c.req.param("id");
