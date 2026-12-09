@@ -11,6 +11,7 @@ export interface DashboardSummary {
   customers: { total: number; active?: number; inactive?: number };
   orders: { total: number; totalValue?: number; pending?: number };
   followUps: { total: number; today?: number; completed?: number };
+  payments: { total: number; pending?: number; partial?: number; paid?: number };
 }
 
 export interface DashboardFollowUp extends Omit<FollowUp, "relatedName"> {
