@@ -42,7 +42,7 @@ const employees = new Hono<{
 
 employees.use("*", requireAuth);
 
-employees.get("/", async (c) => {
+employees.get("/", requireAdmin, async (c) => {
   const result = await c.env.saravana_traders_db
     .prepare(`
       SELECT
@@ -70,7 +70,7 @@ employees.get("/", async (c) => {
   });
 });
 
-employees.get("/:id", async (c) => {
+employees.get("/:id", requireAdmin, async (c) => {
   const id = c.req.param("id");
 
   const employee = await getEmployee(
