@@ -34,6 +34,7 @@ dashboard.get("/summary", async (c) => {
     customerCounts,
     orderCounts,
     followUpCounts,
+    paymentCounts,
   ] = await Promise.all([
     db
       .prepare(`
@@ -124,6 +125,22 @@ dashboard.get("/summary", async (c) => {
         today_count: number;
         completed_count: number;
       }>(),
+
+    db
+      .prepare(`
+        SELECT
+          COUNT(*) AS total,
+          SUM(CASE WHEN payment_status = 'Pending' THEN 1 ELSE 0 END) AS pending_count,
+          SUM(CASE WHEN payment_status = 'Partial' THEN 1 ELSE 0 END) AS partial_count,
+          SUM(CASE WHEN payment_status = 'Paid' THEN 1 ELSE 0 END) AS paid_count
+        FROM orders
+      `)
+      .first<{
+        total: number;
+        pending_count: number;
+        partial_count: number;
+        paid_count: number;
+      }>(),
   ]);
 
   if (employee.role !== "Admin" && scope !== "FULL") {
@@ -189,34 +206,54 @@ dashboard.get("/summary", async (c) => {
     });
   }
 
-  return c.json({
-    success: true,
-    data: {
-      leads: {
-        total: Number(leadCounts?.total ?? 0),
-        new: Number(leadCounts?.new_count ?? 0),
-        converted: Number(leadCounts?.converted_count ?? 0),
-      },
-
-      customers: {
-        total: Number(customerCounts?.total ?? 0),
-        active: Number(customerCounts?.active_count ?? 0),
-        inactive: Number(customerCounts?.inactive_count ?? 0),
-      },
-
-      orders: {
-        total: Number(orderCounts?.total ?? 0),
-        totalValue: Number(orderCounts?.total_value ?? 0),
-        pending: Number(orderCounts?.pending_count ?? 0),
-      },
-
-      followUps: {
-        total: Number(followUpCounts?.total ?? 0),
-        today: Number(followUpCounts?.today_count ?? 0),
-        completed: Number(followUpCounts?.completed_count ?? 0),
-      },
+  const fullSummary = {
+    leads: {
+      total: Number(leadCounts?.total ?? 0),
+      new: Number(leadCounts?.new_count ?? 0),
+      converted: Number(leadCounts?.converted_count ?? 0),
     },
-  });
+    customers: {
+      total: Number(customerCounts?.total ?? 0),
+      active: Number(customerCounts?.active_count ?? 0),
+      inactive: Number(customerCounts?.inactive_count ?? 0),
+    },
+    orders: {
+      total: Number(orderCounts?.total ?? 0),
+      totalValue: Number(orderCounts?.total_value ?? 0),
+      pending: Number(orderCounts?.pending_count ?? 0),
+    },
+    followUps: {
+      total: Number(followUpCounts?.total ?? 0),
+      today: Number(followUpCounts?.today_count ?? 0),
+      completed: Number(followUpCounts?.completed_count ?? 0),
+    },
+    payments: {
+      total: Number(paymentCounts?.total ?? 0),
+      pending: Number(paymentCounts?.pending_count ?? 0),
+      partial: Number(paymentCounts?.partial_count ?? 0),
+      paid: Number(paymentCounts?.paid_count ?? 0),
+    },
+  };
+
+  const data = employee.role === "Admin"
+    ? fullSummary
+    : employee.role === "Sales Manager"
+      ? {
+          leads: { total: 0 },
+          customers: fullSummary.customers,
+          orders: fullSummary.orders,
+          followUps: fullSummary.followUps,
+          payments: fullSummary.payments,
+        }
+      : {
+          leads: { total: 0 },
+          customers: { total: 0 },
+          orders: { total: 0 },
+          followUps: fullSummary.followUps,
+          payments: fullSummary.payments,
+        };
+
+  return c.json({ success: true, data });
 });
 
 dashboard.get("/follow-ups", async (c) => {
