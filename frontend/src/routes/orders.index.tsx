@@ -207,7 +207,7 @@ function OrdersPage() {
   const employeesQuery = useQuery({
     queryKey: ["employees"],
     queryFn: getEmployees,
-    enabled: Boolean(user),
+    enabled: Boolean(user && user.role === "Admin"),
   });
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteOrder(id),
@@ -270,7 +270,7 @@ function OrdersPage() {
     mobileCurrentPage * mobilePageSize + mobilePageSize,
   );
 
-  const error = ordersQuery.error ?? employeesQuery.error;
+  const error = ordersQuery.error ?? (user.role === "Admin" ? employeesQuery.error : null);
 
   return (
     <AppShell>
@@ -288,7 +288,7 @@ function OrdersPage() {
             </Button>
           }
         />
-        {ordersQuery.isPending || employeesQuery.isPending ? (
+        {ordersQuery.isPending || (user.role === "Admin" && employeesQuery.isPending) ? (
           <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">
             Loading orders...
           </div>
@@ -321,7 +321,7 @@ function OrdersPage() {
                 />
               </div>
               <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                <DropdownMenu>
+                {user.role === "Admin" && <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="sm" className="glass-soft shrink-0 rounded-full border-0">
                       Employee
@@ -334,7 +334,7 @@ function OrdersPage() {
                       ))}
                     </DropdownMenuRadioGroup>
                   </DropdownMenuContent>
-                </DropdownMenu>
+                </DropdownMenu>}
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
