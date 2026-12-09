@@ -20,6 +20,11 @@ notifications.use("*", requireAuth);
 notifications.get("/", async (c) => {
   const db = c.env.saravana_traders_db;
 
+  const employee = c.get("employee");
+  const allowedTypes = employee.role === "Admin" ? null : employee.role === "Sales Manager" ? ["CUSTOMER", "ORDER", "FOLLOW_UP"] : ["FOLLOW_UP"];
+  const typeClause = allowedTypes ? " AND type IN (" + allowedTypes.map(() => "?").join(",") + ")" : "";
+  const queryValues = allowedTypes ?? [];
+
   const result = await db
     .prepare(`
       SELECT
@@ -31,9 +36,11 @@ notifications.get("/", async (c) => {
         target_id,
         read
       FROM notifications
+      WHERE 1 = 1${typeClause}
       ORDER BY timestamp DESC
       LIMIT 100
     `)
+    .bind(...queryValues)
     .all<{
       id: string;
       type: string;
@@ -64,15 +71,14 @@ notifications.patch("/:id/read", async (c) => {
   const db = c.env.saravana_traders_db;
   const id = c.req.param("id");
 
-  const notification = await db
-    .prepare(`
-      SELECT id
-      FROM notifications
-      WHERE id = ?
-      LIMIT 1
-    `)
-    .bind(id)
-    .first<{ id: string }>();
+  const employee = c.get("employee");
+  const allowedType = await db.prepare("SELECT type FROM notifications WHERE id = ? LIMIT 1").bind(id).first<{ type: string }>();
+  const canRead = employee.role === "Admin"
+    || (employee.role === "Sales Manager" && ["CUSTOMER", "ORDER", "FOLLOW_UP"].includes(allowedType?.type ?? ""))
+    || (employee.role === "Collection Manager" && allowedType?.type === "FOLLOW_UP");
+  if (!canRead) return c.json({ success: false, message: "Notification not found" }, 404);
+
+  const notification = allowedType ? { id } : null;
 
   if (!notification) {
     return c.json(
