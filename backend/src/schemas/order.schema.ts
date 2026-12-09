@@ -45,7 +45,6 @@ export const updateOrderSchema = z.object({
   quantity: orderFields.quantity,
   units: orderFields.units,
   price: orderFields.price,
-  paymentStatus: z.enum(["Pending", "Partial", "Paid"]).optional(),
   status: z.enum(ORDER_STATUS_VALUES).optional(),
   employeeId: orderFields.employeeId,
   deliveryDate: orderFields.deliveryDate.optional(),
