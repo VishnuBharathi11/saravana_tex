@@ -13,6 +13,7 @@ export interface EmployeeRecord {
   id: string;
   name: string;
   role: "Admin" | "Employee";
+  user_type: "Admin" | "Sales Manager" | "Collection Manager";
   email: string;
   phone: string;
   status: "Active" | "Inactive";
@@ -28,7 +29,7 @@ export function toEmployeeResponse(
   return {
     id: row.id,
     name: row.name,
-    role: row.role,
+    role: row.user_type,
     email: row.email,
     phone: row.phone,
     status: row.status,
@@ -75,12 +76,12 @@ export async function createEmployee(
           about,
           password_hash
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `)
       .bind(
         id,
         input.name,
-        input.role,
+        input.role === "Admin" ? "Admin" : "Employee",
         input.email.toLowerCase(),
         input.phone,
         input.status,
@@ -88,6 +89,7 @@ export async function createEmployee(
         input.designation,
         input.about,
         passwordHash,
+        input.role,
       ),
 
     db
@@ -119,6 +121,7 @@ export async function createEmployee(
         id,
         name,
         role,
+        user_type,
         email,
         phone,
         status,
@@ -152,6 +155,7 @@ export async function getEmployee(
         id,
         name,
         role,
+        user_type,
         email,
         phone,
         status,
