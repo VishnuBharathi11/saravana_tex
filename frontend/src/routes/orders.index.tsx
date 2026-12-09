@@ -368,7 +368,7 @@ function OrdersPage() {
               </div>
             </div>
 
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="flex max-w-full gap-3 overflow-x-auto pb-3 snap-x snap-mandatory">
             {mobileVisibleRows.map((order) => (
               <OrderMobileCard
                 key={order.id}
