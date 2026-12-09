@@ -80,6 +80,13 @@ export async function canAccessRecord(
 		return true;
 	}
 
+	if (resourceType === 'FollowUp') {
+		const record = await db.prepare(`SELECT employee_id FROM follow_ups WHERE id = ? LIMIT 1`)
+			.bind(resourceId)
+			.first<RecordInfo>();
+		return record?.employee_id === employee.id;
+	}
+
 	const scope = await getEmployeeScope(db, employee.id);
 
 	if (scope === 'FULL') {
