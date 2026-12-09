@@ -24,7 +24,6 @@ import { useRequireAuth } from "@/hooks/use-require-auth";
 import { toast } from "sonner";
 import type { Employee } from "@/types";
 import { formatDateTime } from "@/lib/date-time";
-import { AccessDialog } from "@/components/dashboard/access-dialog";
 import {
   deleteEmployee,
   getEmployees,
@@ -222,17 +221,14 @@ function EmployeesPage() {
       <div className="space-y-4">
         <PageHeader
           title="Employees"
-          subtitle={`${employees.length} team members - role and access control`}
+          subtitle={`${employees.length} team members - roles and status`}
           actions={
-            <>
-              <AccessDialog employees={employees} />
-              <Button
+            <Button
                 className="gap-2 rounded-xl"
                 onClick={() => navigate({ to: "/employees/new" })}
               >
                 <Plus className="size-4" /> Add Employee
               </Button>
-            </>
           }
         />
 
