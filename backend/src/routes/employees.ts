@@ -70,7 +70,7 @@ employees.get("/", requireAdmin, async (c) => {
   });
 });
 
-employees.get("/:id", requireAdmin, async (c) => {
+employees.get("/:id", async (c) => {
   const id = c.req.param("id");
 
   const employee = await getEmployee(
