@@ -323,7 +323,7 @@ dashboard.get("/follow-ups", async (c) => {
 
   let rows = result.results;
 
-  if (employee.role !== "Admin" && scope !== "FULL") {
+  if (employee.role !== "Admin") {
     const visible = [];
 
     for (const row of rows) {
