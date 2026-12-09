@@ -25,7 +25,7 @@ const employeeSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(10, "Phone number must be at least 10 characters"),
-  role: z.enum(["Admin", "Employee"]),
+  role: z.enum(["Admin", "Sales Manager", "Collection Manager"]),
   status: z.enum(["Active", "Inactive"]),
   designation: z.string().min(2, "Designation is required"),
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -74,7 +74,7 @@ function NewEmployee() {
       name: "",
       email: "",
       phone: "",
-      role: "Employee",
+      role: "Sales Manager",
       status: "Active",
       designation: "Sales Executive",
       password: "",
@@ -201,7 +201,8 @@ function NewEmployee() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Admin">Admin</SelectItem>
-                      <SelectItem value="Employee">Employee</SelectItem>
+                      <SelectItem value="Sales Manager">Sales Manager</SelectItem>
+                      <SelectItem value="Collection Manager">Collection Manager</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
