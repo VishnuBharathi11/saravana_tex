@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { requireAuth } from "../middleware/auth";
-import { canAccessRecord } from "../middleware/authorization";
+
 import type { AuthenticatedEmployee } from "../services/auth.service";
 import { getRelatedName, rollOverOverdueFollowUps } from "../services/followup.service";
 
@@ -192,7 +192,6 @@ dashboard.get("/summary", async (c) => {
 dashboard.get("/follow-ups", async (c) => {
   const db = c.env.saravana_traders_db;
   const employee = c.get("employee");
-  const scope = await getEmployeeScope(db, employee.id);
 
   await rollOverOverdueFollowUps(db);
 
@@ -257,22 +256,7 @@ dashboard.get("/follow-ups", async (c) => {
   let rows = result.results;
 
   if (employee.role !== "Admin") {
-    const visible = [];
-
-    for (const row of rows) {
-      if (
-        await canAccessRecord(
-          db,
-          employee,
-          "FollowUp",
-          row.id,
-        )
-      ) {
-        visible.push(row);
-      }
-    }
-
-    rows = visible;
+    rows = rows.filter((row) => row.employee_id === employee.id);
   }
 
   const data = await Promise.all(rows.map(async (row) => ({
