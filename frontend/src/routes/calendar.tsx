@@ -38,11 +38,11 @@ function CalendarPage() {
   const [mobileTab, setMobileTab] = useState<"Upcoming" | "Pending">("Upcoming");
   const [open, setOpen] = useState(false);
 
-  const followUpsQuery = useQuery({ queryKey: ["follow-ups"], queryFn: getFollowUps, enabled: Boolean(user) });
+  const followUpsQuery = useQuery({ queryKey: ["follow-ups"], queryFn: getFollowUps, enabled: Boolean(user && user.role === "Admin") });
   const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees, enabled: Boolean(user) });
-  const events = followUpsQuery.data ?? [];
+  const events = (followUpsQuery.data ?? []).filter((followUp) => user?.role === "Admin" || followUp.employeeId === user?.id);
   const employees = employeesQuery.data ?? [];
-  const employeeName = (id: string) => employees.find((e) => e.id === id)?.name ?? "Unassigned";
+  const employeeName = (id: string) => id === user?.id ? user.name : employees.find((e) => e.id === id)?.name ?? "Unassigned";
   const todayKey = format(today, "yyyy-MM-dd");
 
   const eventsOn = (d: Date) => events.filter((f) => isSameDay(parseISO(f.date), d));
@@ -76,7 +76,7 @@ function CalendarPage() {
   if (followUpsQuery.isError || employeesQuery.isError) return <AppShell plain><div className="glass rounded-2xl p-8 text-center"><p className="font-medium">Unable to load calendar data</p><p className="mt-1 text-sm text-muted-foreground">{(followUpsQuery.error ?? employeesQuery.error) instanceof Error ? (followUpsQuery.error ?? employeesQuery.error)?.message : "Please try again."}</p></div></AppShell>;
 
   return <AppShell plain><div className="min-w-0 space-y-4">
-    <PageHeader title="Calendar" subtitle="Follow-ups, meetings and reminders across your pipeline" actions={<Button className="gap-2 rounded-xl" onClick={() => setOpen(true)}><Plus className="size-4" /> Add Follow-up</Button>} />
+    <PageHeader title="Calendar" subtitle="Follow-ups, meetings and reminders across your pipeline" actions={{user.role !== "Collection Manager" && <Button className="gap-2 rounded-xl" onClick={() => setOpen(true)}><Plus className="size-4" /> Add Follow-up</Button>}} />
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-border bg-white p-3 shadow-sm sm:p-4">
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-center justify-between gap-1 sm:justify-start sm:gap-2"><Button variant="ghost" size="icon" onClick={() => setCursor(subMonths(cursor, 1))}><ChevronLeft className="size-4" /></Button><p className="min-w-0 truncate px-1 font-display text-base font-bold sm:text-lg">{format(cursor, "MMMM yyyy")}</p><Button variant="ghost" size="icon" onClick={() => setCursor(addMonths(cursor, 1))}><ChevronRight className="size-4" /></Button></div><Tabs value={view} onValueChange={(v) => setView(v as View)} className="w-full sm:w-auto"><TabsList className="grid h-9 w-full grid-cols-4 rounded-xl sm:inline-flex sm:w-auto">{(["Daily", "Weekly", "Monthly", "Today"] as View[]).map((v) => <TabsTrigger key={v} value={v} className="min-w-0 rounded-lg px-2 text-[11px] sm:px-3 sm:text-xs">{v}</TabsTrigger>)}</TabsList></Tabs></div>
