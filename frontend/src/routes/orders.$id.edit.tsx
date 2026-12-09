@@ -27,7 +27,7 @@ function OrderEdit() {
   const { id } = useParams({ from: "/orders/$id/edit" });
   const queryClient = useQueryClient();
   const orderQuery = useQuery({ queryKey: ["orders", id], queryFn: () => getOrder(id), enabled: Boolean(user && id) });
-  const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees, enabled: Boolean(user) });
+  const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees, enabled: Boolean(user && user.role === "Admin") });
   const [draft, setDraft] = useState<UpdateOrderInput | null>(null);
   const [items, setItems] = useState<CreateOrderItemInput[]>([]);
 
