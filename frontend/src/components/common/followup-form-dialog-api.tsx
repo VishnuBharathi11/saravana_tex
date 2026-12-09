@@ -73,7 +73,7 @@ export function FollowUpFormDialogApi({
   const employeesQuery = useQuery({
     queryKey: ["employees"],
     queryFn: getEmployees,
-    enabled: Boolean(user),
+    enabled: Boolean(user && user.role === "Admin"),
   });
   const customersQuery = useQuery({
     queryKey: ["customers"],
@@ -278,7 +278,7 @@ export function FollowUpFormDialogApi({
           </div>
           <div className="sm:col-span-2">
             <Label>Assigned employee</Label>
-            <Select
+            {user.role === "Admin" ? <Select
               value={form.employeeId ?? ""}
               disabled={Boolean(existing)}
               onValueChange={(v) => setForm({ ...form, employeeId: v })}
@@ -295,7 +295,7 @@ export function FollowUpFormDialogApi({
                     </SelectItem>
                   ))}
               </SelectContent>
-            </Select>
+            </Select> : <Input value={user.name} readOnly className="h-10 border-0 bg-white/70" />}
             {existing && (
               <p className="mt-1 text-[11px] text-muted-foreground">
                 Assignment is controlled by the backend and is not editable here.
