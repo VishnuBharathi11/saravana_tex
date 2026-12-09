@@ -195,7 +195,6 @@ function OrdersPage() {
   const [status, setStatus] = useState("All");
   const [mobileQuery, setMobileQuery] = useState("");
   const [mobileSort, setMobileSort] = useState<"default" | "newest" | "oldest">("default");
-  const [mobilePage, setMobilePage] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
@@ -262,14 +261,6 @@ function OrdersPage() {
     }
     return 0;
   });
-  const mobilePageSize = 6;
-  const mobilePages = Math.max(1, Math.ceil(mobileRows.length / mobilePageSize));
-  const mobileCurrentPage = Math.min(mobilePage, mobilePages - 1);
-  const mobileVisibleRows = mobileRows.slice(
-    mobileCurrentPage * mobilePageSize,
-    mobileCurrentPage * mobilePageSize + mobilePageSize,
-  );
-
   const error = ordersQuery.error ?? (user.role === "Admin" ? employeesQuery.error : null);
 
   return (
@@ -314,7 +305,7 @@ function OrdersPage() {
                   value={mobileQuery}
                   onChange={(event) => {
                     setMobileQuery(event.target.value);
-                    setMobilePage(0);
+                    
                   }}
                   placeholder="Search orders, customers..."
                   className="h-11 rounded-xl border-0 bg-white/85 pl-10"
@@ -328,7 +319,7 @@ function OrdersPage() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="max-h-72 overflow-auto">
-                    <DropdownMenuRadioGroup value={emp} onValueChange={(value) => { setEmp(value); setMobilePage(0); }}>
+                    <DropdownMenuRadioGroup value={emp} onValueChange={(value) => { setEmp(value);  }}>
                       {["All", ...employees.map((e) => e.name)].map((option) => (
                         <DropdownMenuRadioItem key={option} value={option}>{option === "All" ? "All employees" : option}</DropdownMenuRadioItem>
                       ))}
@@ -343,7 +334,7 @@ function OrdersPage() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
-                    <DropdownMenuRadioGroup value={status} onValueChange={(value) => { setStatus(value); setMobilePage(0); }}>
+                    <DropdownMenuRadioGroup value={status} onValueChange={(value) => { setStatus(value);  }}>
                       {["All", ...ORDER_STATUSES].map((option) => (
                         <DropdownMenuRadioItem key={option} value={option}>{option === "All" ? "All statuses" : option}</DropdownMenuRadioItem>
                       ))}
@@ -358,7 +349,7 @@ function OrdersPage() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
-                    <DropdownMenuRadioGroup value={mobileSort} onValueChange={(value) => { setMobileSort(value as typeof mobileSort); setMobilePage(0); }}>
+                    <DropdownMenuRadioGroup value={mobileSort} onValueChange={(value) => { setMobileSort(value as typeof mobileSort);  }}>
                       <DropdownMenuRadioItem value="default">Status order</DropdownMenuRadioItem>
                       <DropdownMenuRadioItem value="newest">Newest first</DropdownMenuRadioItem>
                       <DropdownMenuRadioItem value="oldest">Oldest first</DropdownMenuRadioItem>
@@ -368,8 +359,8 @@ function OrdersPage() {
               </div>
             </div>
 
-            <div className="flex w-full min-w-0 flex-col gap-3">
-            {mobileVisibleRows.map((order) => (
+            <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {mobileRows.map((order) => (
               <OrderMobileCard
                 key={order.id}
                 order={order}
@@ -382,23 +373,12 @@ function OrdersPage() {
             ))}
             </div>
 
-            {mobileVisibleRows.length === 0 && (
+            {mobileRows.length === 0 && (
               <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">
                 {orders.length === 0 ? "No orders found." : "No orders match the current filters."}
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
-              <span>{mobileRows.length} records · page {mobileCurrentPage + 1} of {mobilePages}</span>
-              <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" className="size-8" disabled={mobileCurrentPage === 0} onClick={() => setMobilePage(mobileCurrentPage - 1)}>
-                  <span className="text-lg">‹</span>
-                </Button>
-                <Button variant="ghost" size="icon" className="size-8" disabled={mobileCurrentPage >= mobilePages - 1} onClick={() => setMobilePage(mobileCurrentPage + 1)}>
-                  <span className="text-lg">›</span>
-                </Button>
-              </div>
-            </div>
           </div>
 
 
