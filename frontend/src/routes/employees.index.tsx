@@ -153,7 +153,7 @@ function EmployeesPage() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {["Employee", "Admin"].map((r) => (
+            {["Admin", "Sales Manager", "Collection Manager"].map((r) => (
               <SelectItem key={r} value={r}>
                 {r}
               </SelectItem>
@@ -266,7 +266,7 @@ function EmployeesPage() {
             filters={[
               {
                 label: "Role",
-                options: ["Admin", "Employee"],
+                options: ["Admin", "Sales Manager", "Collection Manager"],
                 value: role,
                 onChange: setRole,
               },
