@@ -40,7 +40,7 @@ function CalendarPage() {
 
   const followUpsQuery = useQuery({ queryKey: ["follow-ups"], queryFn: getFollowUps, enabled: Boolean(user) });
   const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees, enabled: Boolean(user && user.role === "Admin") });
-  const events = (followUpsQuery.data ?? []).filter((followUp) => user?.role === "Admin" || followUp.employeeId === user?.id);
+  const events = (followUpsQuery.data ?? []).filter((followUp) => followUp.employeeId === user?.id);
   const employees = employeesQuery.data ?? [];
   const employeeName = (id: string) => id === user?.id ? user.name : employees.find((e) => e.id === id)?.name ?? "Unassigned";
   const todayKey = format(today, "yyyy-MM-dd");
