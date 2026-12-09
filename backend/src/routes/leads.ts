@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth } from "../middleware/auth";
+import { requireRole } from "../middleware/roles";
 import { canAccessRecord, getEmployeeScope } from '../middleware/authorization';
 import type { AuthenticatedEmployee } from '../services/auth.service';
 import { createLeadSchema, updateLeadSchema } from '../schemas/lead.schema';
@@ -23,6 +24,7 @@ const leads = new Hono<{
 }>();
 
 leads.use('*', requireAuth);
+leads.use('*', requireRole('Admin'));
 
 leads.get('/', async (c) => {
 	const db = c.env.saravana_traders_db;
