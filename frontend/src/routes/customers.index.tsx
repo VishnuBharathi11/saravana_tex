@@ -39,7 +39,7 @@ function CustomerCard({
 }) {
   return (
     <article
-      className="w-[320px] min-w-[320px] shrink-0 snap-start cursor-pointer rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm transition-colors hover:bg-white"
+      className="w-full min-w-0 cursor-pointer rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm transition-colors hover:bg-white"
       onClick={onOpen}
     >
       <div className="flex items-start justify-between gap-3">
@@ -189,7 +189,7 @@ function CustomersPage() {
             {customers.length === 0 ? "No customers found." : "No customers match the current filters."}
           </div>
         ) : (
-          <div className="flex max-w-full gap-3 overflow-x-auto pb-3 snap-x snap-mandatory">
+          <div className="flex w-full min-w-0 flex-col gap-3">
             {rows.map((customer) => (
               <CustomerCard
                 key={customer.id}
