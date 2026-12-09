@@ -49,6 +49,7 @@ employees.get("/", async (c) => {
         id,
         name,
         role,
+        user_type,
         email,
         phone,
         status,
@@ -306,6 +307,8 @@ employees.patch("/:id", async (c) => {
 
   if (data.role !== undefined) {
     fields.push("role = ?");
+    values.push(data.role === "Admin" ? "Admin" : "Employee");
+    fields.push("user_type = ?");
     values.push(data.role);
   }
 
