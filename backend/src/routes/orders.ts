@@ -9,6 +9,7 @@ type Bindings = { saravana_traders_db: D1Database };
 type Variables = { employee: AuthenticatedEmployee };
 const orders = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 orders.use('*', requireAuth);
+orders.use('*', requireRole('Admin', 'Sales Manager'));
 
 orders.get('/', async (c) => {
   const db = c.env.saravana_traders_db; const employee = c.get('employee'); const scope = await getEmployeeScope(db, employee.id);
