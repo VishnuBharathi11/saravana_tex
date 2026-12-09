@@ -38,8 +38,8 @@ function CalendarPage() {
   const [mobileTab, setMobileTab] = useState<"Upcoming" | "Pending">("Upcoming");
   const [open, setOpen] = useState(false);
 
-  const followUpsQuery = useQuery({ queryKey: ["follow-ups"], queryFn: getFollowUps, enabled: Boolean(user && user.role === "Admin") });
-  const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees, enabled: Boolean(user) });
+  const followUpsQuery = useQuery({ queryKey: ["follow-ups"], queryFn: getFollowUps, enabled: Boolean(user) });
+  const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees, enabled: Boolean(user && user.role === "Admin") });
   const events = (followUpsQuery.data ?? []).filter((followUp) => user?.role === "Admin" || followUp.employeeId === user?.id);
   const employees = employeesQuery.data ?? [];
   const employeeName = (id: string) => id === user?.id ? user.name : employees.find((e) => e.id === id)?.name ?? "Unassigned";
