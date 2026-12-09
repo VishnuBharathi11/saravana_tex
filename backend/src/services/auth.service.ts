@@ -1,11 +1,12 @@
 import { hashPassword, verifyPassword } from "../utils/crypto";
+import type { UserType } from "../schemas/employee.schema";
 
 const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 export interface AuthenticatedEmployee {
   id: string;
   name: string;
-  role: "Admin" | "Employee";
+  role: UserType;
   email: string;
   phone: string;
   status: "Active" | "Inactive";
@@ -19,6 +20,7 @@ interface EmployeeRow {
   id: string;
   name: string;
   role: "Admin" | "Employee";
+  user_type: UserType;
   email: string;
   phone: string;
   status: "Active" | "Inactive";
@@ -39,7 +41,7 @@ function toEmployee(row: EmployeeRow): AuthenticatedEmployee {
   return {
     id: row.id,
     name: row.name,
-    role: row.role,
+    role: row.user_type,
     email: row.email,
     phone: row.phone,
     status: row.status,
@@ -100,6 +102,7 @@ export async function authenticateEmployee(
         id,
         name,
         role,
+        user_type,
         email,
         phone,
         status,
