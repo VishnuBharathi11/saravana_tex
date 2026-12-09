@@ -83,12 +83,12 @@ export function FollowUpFormDialogApi({
   const leadsQuery = useQuery({
     queryKey: ["leads"],
     queryFn: getLeads,
-    enabled: Boolean(user && !target && !existing),
+    enabled: Boolean(user && !target && !existing && (user.role === "Admin" || user.role === "Sales Manager")),
   });
   const ordersQuery = useQuery({
     queryKey: ["orders"],
     queryFn: getOrders,
-    enabled: Boolean(user && !target && !existing),
+    enabled: Boolean(user && (user.role === "Admin" || user.role === "Sales Manager") && !target && !existing),
   });
   const employees = employeesQuery.data ?? [];
   const [selected, setSelected] = useState<FollowUpTarget | undefined>(target);
