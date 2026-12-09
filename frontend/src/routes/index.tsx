@@ -63,7 +63,7 @@ function LoginPage() {
                   icon: Sparkles,
                   text: "Colour-coded follow-up calendar with missed-task rollover",
                 },
-                { icon: ShieldCheck, text: "Role based access for admins and employees" },
+                { icon: ShieldCheck, text: "Role based access for admins, sales managers and collection managers" },
               ].map((f) => (
                 <div key={f.text} className="flex items-center gap-3">
                   <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/70 text-primary">
