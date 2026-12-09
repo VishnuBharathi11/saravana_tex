@@ -109,7 +109,7 @@ function CustomersPage() {
   const employeesQuery = useQuery({
     queryKey: ["employees"],
     queryFn: getEmployees,
-    enabled: Boolean(user && user.role !== "Collection Manager"),
+    enabled: Boolean(user && user.role === "Admin"),
   });
 
   if (!user) return null;
@@ -124,7 +124,7 @@ function CustomersPage() {
     (!customerSearch || (r.name + " " + r.company + " " + r.phone + " " + r.email).toLowerCase().includes(customerSearch.toLowerCase()))
   );
 
-  const error = customersQuery.error ?? employeesQuery.error;
+  const error = customersQuery.error ?? (user.role === "Admin" ? employeesQuery.error : null);
 
   return (
     <AppShell>
@@ -177,7 +177,7 @@ function CustomersPage() {
           </div>
         </div>
 
-        {customersQuery.isPending || employeesQuery.isPending ? (
+        {customersQuery.isPending || (user.role === "Admin" && employeesQuery.isPending) ? (
           <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">Loading customers...</div>
         ) : error ? (
           <div className="glass rounded-2xl p-8 text-center">
