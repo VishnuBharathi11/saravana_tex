@@ -6,7 +6,7 @@ import { AlertTriangle, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { PageHeader } from "@/components/common/glass";
 import { StatusChip } from "@/components/common/status-chip";
-import { FollowUpFormDialogApi } from "@/components/common/followup-form-dialog-api";
+import { FollowUpFormDialogApi, type FollowUpTarget } from "@/components/common/followup-form-dialog-api";
 import { FollowUpDetailDialog } from "@/components/common/followup-detail-dialog";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -37,6 +37,7 @@ function CalendarPage() {
   const [detail, setDetail] = useState<FollowUp | null>(null);
   const [mobileTab, setMobileTab] = useState<"Upcoming" | "Pending">("Upcoming");
   const [open, setOpen] = useState(false);
+  const [followUpTarget, setFollowUpTarget] = useState<FollowUpTarget | undefined>();
 
   const followUpsQuery = useQuery({ queryKey: ["follow-ups"], queryFn: getFollowUps, enabled: Boolean(user) });
   const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees, enabled: Boolean(user && user.role === "Admin") });
@@ -76,7 +77,7 @@ function CalendarPage() {
   if (followUpsQuery.isError || (user.role === "Admin" && employeesQuery.isError)) return <AppShell plain><div className="glass rounded-2xl p-8 text-center"><p className="font-medium">Unable to load calendar data</p><p className="mt-1 text-sm text-muted-foreground">{(followUpsQuery.error ?? employeesQuery.error) instanceof Error ? (followUpsQuery.error ?? employeesQuery.error)?.message : "Please try again."}</p></div></AppShell>;
 
   return <AppShell plain><div className="min-w-0 space-y-4">
-    <PageHeader title="Calendar" subtitle="Follow-ups, meetings and reminders across your pipeline" actions={user.role !== "Collection Manager" ? <Button className="gap-2 rounded-xl" onClick={() => setOpen(true)}><Plus className="size-4" /> Add Follow-up</Button> : undefined} />
+    <PageHeader title="Calendar" subtitle="Follow-ups, meetings and reminders across your pipeline" actions={user.role !== "Collection Manager" ? <Button className="gap-2 rounded-xl" onClick={() => { setFollowUpTarget(undefined); setOpen(true); }}><Plus className="size-4" /> Add Follow-up</Button> : undefined} />
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-border bg-white p-3 shadow-sm sm:p-4">
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-center justify-between gap-1 sm:justify-start sm:gap-2"><Button variant="ghost" size="icon" onClick={() => setCursor(subMonths(cursor, 1))}><ChevronLeft className="size-4" /></Button><p className="min-w-0 truncate px-1 font-display text-base font-bold sm:text-lg">{format(cursor, "MMMM yyyy")}</p><Button variant="ghost" size="icon" onClick={() => setCursor(addMonths(cursor, 1))}><ChevronRight className="size-4" /></Button></div><Tabs value={view} onValueChange={(v) => setView(v as View)} className="w-full sm:w-auto"><TabsList className="grid h-9 w-full grid-cols-4 rounded-xl sm:inline-flex sm:w-auto">{(["Daily", "Weekly", "Monthly", "Today"] as View[]).map((v) => <TabsTrigger key={v} value={v} className="min-w-0 rounded-lg px-2 text-[11px] sm:px-3 sm:text-xs">{v}</TabsTrigger>)}</TabsList></Tabs></div>
@@ -91,8 +92,8 @@ function CalendarPage() {
         <div className={cn("min-w-0 max-w-full overflow-hidden rounded-2xl border border-coral/40 bg-coral/8 p-3", mobileTab === "Pending" ? "block" : "hidden md:block")}><p className="flex items-center gap-2 text-sm font-semibold text-coral"><AlertTriangle className="size-4" /> Pending follow-ups</p><p className="mt-1 text-[11px] text-muted-foreground">Pending follow-ups scheduled today.</p><div className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">{missed.map((f) => <button key={f.id} onClick={() => setDetail(f)} className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-white px-2 py-1.5 text-left hover:bg-mint/25"><span className="min-w-0"><span className="block truncate text-xs font-medium">{f.employeeId === user.id && "★ "}{f.title}</span><span className="block truncate text-[11px] text-muted-foreground">scheduled {formatDate(f.date)} · {f.relatedName}</span></span><StatusChip value={f.priority} /></button>)}</div></div>
       </div>
     </div>
-    <FollowUpDetailDialog detail={detail} onClose={() => setDetail(null)} />
-    <FollowUpFormDialogApi open={open} onOpenChange={setOpen} />
+    <FollowUpDetailDialog detail={detail} onClose={() => setDetail(null)} onAddFollowUp={(followUp) => { setFollowUpTarget({ id: followUp.relatedId, name: followUp.relatedName, type: followUp.relatedType }); setDetail(null); setOpen(true); }} />
+    <FollowUpFormDialogApi open={open} target={followUpTarget} onOpenChange={(nextOpen) => { setOpen(nextOpen); if (!nextOpen) setFollowUpTarget(undefined); }} />
   </div></AppShell>;
 }
 function EventChip({ f, onClick, isOwn }: { f: FollowUp; onClick: () => void; isOwn?: boolean }) { return <button onClick={(e) => { e.stopPropagation(); onClick(); }} className={cn("block min-w-0 w-full overflow-hidden truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-medium transition-transform hover:-translate-y-0.5", EVENT_COLORS[f.status])}>{isOwn && "★ "}{formatTime(f.time)} {f.title}</button>; }
