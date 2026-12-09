@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { getEmployees } from "@/api/employees";
+import { getEmployee } from "@/api/employees";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { cn } from "@/lib/utils";
 
@@ -25,12 +25,8 @@ export function EmployeeLink({
   showRole?: boolean;
 }) {
   const user = useRequireAuth();
-  const employeesQuery = useQuery({
-    queryKey: ["employees"],
-    queryFn: getEmployees,
-    enabled: Boolean(user),
-  });
-  const employee = employeesQuery.data?.find((e) => e.id === employeeId);
+  const employeeQuery = useQuery({ queryKey: ["employees", employeeId], queryFn: () => getEmployee(employeeId), enabled: Boolean(user && employeeId) });
+  const employee = employeeQuery.data;
 
   const body = employee ? (
     <Link
