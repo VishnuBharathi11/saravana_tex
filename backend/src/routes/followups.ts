@@ -1,10 +1,7 @@
 import { Hono } from "hono";
 import { requireAuth } from "../middleware/auth";
 import { requireRole } from "../middleware/roles";
-import {
-  canAccessRecord,
-  getEmployeeScope,
-} from "../middleware/authorization";
+import { canAccessRecord } from "../middleware/authorization";
 import type { AuthenticatedEmployee } from "../services/auth.service";
 import {
   createFollowUp,
@@ -39,8 +36,6 @@ followups.get("/", async (c) => {
 
   await rollOverOverdueFollowUps(db);
 
-  const scope = await getEmployeeScope(db, employee.id);
-
   const result = employee.role === "Admin"
     ? await db.prepare(`
       SELECT *
@@ -55,25 +50,6 @@ followups.get("/", async (c) => {
     `).bind(employee.id).all<FollowUpRecord>();
 
   let rows = result.results;
-
-  if (employee.role !== "Admin" && scope !== "FULL") {
-    const visibleRows: FollowUpRecord[] = [];
-
-    for (const row of rows) {
-      const allowed = await canAccessRecord(
-        db,
-        employee,
-        "FollowUp",
-        row.id,
-      );
-
-      if (allowed) {
-        visibleRows.push(row);
-      }
-    }
-
-    rows = visibleRows;
-  }
 
   const data = await Promise.all(
     rows.map(async (row) => {
