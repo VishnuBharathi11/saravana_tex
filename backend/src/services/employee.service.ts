@@ -91,7 +91,6 @@ export async function createEmployee(
         input.designation,
         input.about,
         passwordHash,
-        input.role,
       ),
 
     db
