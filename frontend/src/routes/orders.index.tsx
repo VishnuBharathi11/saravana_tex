@@ -23,6 +23,7 @@ import { getEmployees } from "@/api/employees";
 import { toast } from "sonner";
 import type { Order, OrderStatus } from "@/types";
 import { formatDate } from "@/lib/date-time";
+import { compareOrdersByStatusAndDate, displayOrderStatus } from "@/lib/order-status";
 
 export const Route = createFileRoute("/orders/")({
   head: () => ({ meta: [{ title: "Orders · Saravana Traders CRM" }] }),
@@ -31,17 +32,6 @@ export const Route = createFileRoute("/orders/")({
 
 const inr = (v: number) => `₹${v.toLocaleString("en-IN")}`;
 const ORDER_STATUSES: OrderStatus[] = ["Pending", "Confirmed", "Cancel"];
-const ORDER_STATUS_RANK: Record<string, number> = {
-  Pending: 1,
-  Confirmed: 2,
-  Cancel: 3,
-  Cancelled: 3,
-  Draft: 1,
-};
-
-const displayOrderStatus = (status: string) =>
-  status === "Cancelled" ? "Cancel" : status === "Draft" ? "Pending" : status;
-
 function OrderStatusSelect({ order }: { order: Order }) {
   const queryClient = useQueryClient();
   const mutation = useMutation({
@@ -237,13 +227,7 @@ function OrdersPage() {
       (emp === "All" || nameOf(o.employeeId) === emp) &&
       (status === "All" || displayOrderStatus(o.status) === status),
   );
-  const orderedRows = rows.slice().sort((a, b) => {
-    const statusDiff =
-      (ORDER_STATUS_RANK[displayOrderStatus(a.status)] ?? 99) -
-      (ORDER_STATUS_RANK[displayOrderStatus(b.status)] ?? 99);
-    if (statusDiff !== 0) return statusDiff;
-    return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
-  });
+  const orderedRows = rows.slice().sort(compareOrdersByStatusAndDate);
 
   const mobileFilteredRows = orderedRows.filter((order) => {
     if (!mobileQuery.trim()) return true;
