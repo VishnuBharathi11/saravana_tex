@@ -93,7 +93,11 @@ function PaymentsPage() {
       queryClient.setQueryData<PaymentRecord[]>(["payments"], (current) =>
         current?.map((payment) => payment.id === updated.id ? updated : payment) ?? current,
       );
-      await queryClient.invalidateQueries({ queryKey: ["payments"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["payments"] }),
+        queryClient.invalidateQueries({ queryKey: ["orders"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard", "summary"] }),
+      ]);
       toast.success(`Payment status for ${updated.id} changed to ${updated.paymentStatus}`);
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Unable to update payment status"),
