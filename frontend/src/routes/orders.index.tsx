@@ -290,10 +290,6 @@ function OrdersPage() {
               {error instanceof Error ? error.message : "Please try again."}
             </p>
           </div>
-        ) : orderedRows.length === 0 ? (
-          <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">
-            {orders.length === 0 ? "No orders found." : "No orders match the current filters."}
-          </div>
         ) : (
           <>
           <div className="space-y-3">
@@ -372,7 +368,19 @@ function OrdersPage() {
 
             {mobileRows.length === 0 && (
               <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">
-                {orders.length === 0 ? "No orders found." : "No orders match the current filters."}
+                <p>{orders.length === 0 ? "No orders found." : "No orders match the current filters."}</p>
+                <Button
+                  variant="outline"
+                  className="mt-3 rounded-xl"
+                  onClick={() => {
+                    setEmp("All");
+                    setStatus("All");
+                    setMobileQuery("");
+                    setMobileSort("default");
+                  }}
+                >
+                  Reset filters
+                </Button>
               </div>
             )}
 
