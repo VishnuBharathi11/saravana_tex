@@ -36,13 +36,13 @@ export function StatCard({
   const n = useCountUp(value);
   return (
     <div
-      className={cn("glass lift page-enter rounded-2xl p-4 sm:p-5", onClick && "cursor-pointer")}
+      className={cn("glass lift page-enter rounded-2xl p-3 sm:p-5", onClick && "cursor-pointer")}
       style={{ animationDelay: `${delay}ms` }}
       onClick={onClick}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
         <div className="min-w-0">
-          <p className="truncate text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <p className="break-words text-[10px] leading-tight font-medium tracking-wide text-muted-foreground uppercase sm:text-xs sm:leading-normal">
             {label}
           </p>
           <p className="mt-2 font-display text-2xl font-bold sm:text-3xl">
@@ -54,7 +54,7 @@ export function StatCard({
         </div>
         <span
           className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br",
+            "grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br sm:size-10",
             tones[tone],
           )}
         >
