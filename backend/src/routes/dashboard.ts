@@ -67,8 +67,8 @@ dashboard.get("/summary", async (c) => {
           COALESCE(
             SUM(
               CASE
-                WHEN status <> 'Cancelled'
-                THEN quantity * price
+                WHEN o.status <> 'Cancelled'
+                THEN o.quantity * o.price
                 ELSE 0
               END
             ),
@@ -76,12 +76,13 @@ dashboard.get("/summary", async (c) => {
           ) AS total_value,
           SUM(
             CASE
-              WHEN status IN ('Draft', 'Confirmed', 'Processing', 'Packed', 'Dispatched')
+              WHEN o.status IN ('Draft', 'Confirmed', 'Processing', 'Packed', 'Dispatched')
               THEN 1
               ELSE 0
             END
           ) AS pending_count
-        FROM orders
+        FROM orders o
+        INNER JOIN customers c ON c.id = o.customer_id
       `)
       .first<{
         total: number;
