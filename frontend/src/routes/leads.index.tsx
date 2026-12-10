@@ -59,7 +59,10 @@ function LeadCard({
           <span className="h-8 w-1 rounded-full bg-primary" />
           <p className="truncate text-lg font-bold">{lead.company || "Unknown company"}</p>
         </div>
-        <StatusChip value={lead.activityStatus} />
+        <div className="flex shrink-0 flex-wrap items-center gap-1">
+          <StatusChip value={lead.status} />
+          <StatusChip value={lead.activityStatus} />
+        </div>
       </div>
 
       <div className="mt-4 space-y-2.5">
@@ -100,10 +103,13 @@ function LeadCard({
   );
 }
 
+const LEAD_STAGES = ["New", "Contacted", "Interested", "Negotiation", "Converted", "Lost"] as const;
+
 function LeadsPage() {
   const user = useRequireAuth();
   const navigate = useNavigate({ from: Route.fullPath });
   const [leadStatus, setLeadStatus] = useState("All");
+  const [leadStage, setLeadStage] = useState("All");
   const [leadEmp, setLeadEmp] = useState("All");
   const [leadSearch, setLeadSearch] = useState("");
   const [leadSort, setLeadSort] = useState<"default" | "newest" | "oldest">("default");
@@ -129,7 +135,7 @@ function LeadsPage() {
   const leadPriorityRank: Record<string, number> = { Active: 1, Inactive: 2 };
   const leadRows = leads.filter(
     (r) =>
-      r.status !== "Converted" &&
+      (leadStage === "All" || r.status === leadStage) &&
       (leadStatus === "All" || r.activityStatus === leadStatus) &&
       (leadEmp === "All" || employeeName(r.employeeId) === leadEmp) &&
       (!leadSearch ||
@@ -182,10 +188,6 @@ function LeadsPage() {
                 Retry
               </Button>
             </div>
-          ) : orderedLeadRows.length === 0 ? (
-            <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">
-              {leads.length === 0 ? "No leads found." : "No leads match the current filters."}
-            </div>
           ) : (
             <div className="space-y-3">
               <div className="glass rounded-2xl p-3">
@@ -203,14 +205,31 @@ function LeadsPage() {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" size="sm" className="glass-soft shrink-0 rounded-full border-0">
-                        Status
+                        Lead stage
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="max-h-72 overflow-auto">
+                      <DropdownMenuRadioGroup value={leadStage} onValueChange={setLeadStage}>
+                        {["All", ...LEAD_STAGES].map((option) => (
+                          <DropdownMenuRadioItem key={option} value={option}>
+                            {option === "All" ? "All lead stages" : option}
+                          </DropdownMenuRadioItem>
+                        ))}
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" className="glass-soft shrink-0 rounded-full border-0">
+                        Activity
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
-                      <DropdownMenuRadioGroup value={leadStatus} onValueChange={(value) => { setLeadStatus(value); }}>
+                      <DropdownMenuRadioGroup value={leadStatus} onValueChange={setLeadStatus}>
                         {["All", "Active", "Inactive"].map((option) => (
                           <DropdownMenuRadioItem key={option} value={option}>
-                            {option === "All" ? "All statuses" : option}
+                            {option === "All" ? "All activity states" : option}
                           </DropdownMenuRadioItem>
                         ))}
                       </DropdownMenuRadioGroup>
@@ -251,16 +270,35 @@ function LeadsPage() {
                 </div>
               </div>
 
-              <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {orderedLeadRows.map((lead) => (
-                  <LeadCard
-                    key={lead.id}
-                    lead={lead}
-                    employeeName={employeeName}
-                    onOpen={() => navigate({ to: "/leads/$id", params: { id: lead.id } })}
-                  />
-                ))}
-              </div>
+              {orderedLeadRows.length === 0 ? (
+                <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">
+                  <p>{leads.length === 0 ? "No leads found." : "No leads match the current filters."}</p>
+                  <Button
+                    variant="outline"
+                    className="mt-3 rounded-xl"
+                    onClick={() => {
+                      setLeadStage("All");
+                      setLeadStatus("All");
+                      setLeadEmp("All");
+                      setLeadSearch("");
+                      setLeadSort("default");
+                    }}
+                  >
+                    Reset filters
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {orderedLeadRows.map((lead) => (
+                    <LeadCard
+                      key={lead.id}
+                      lead={lead}
+                      employeeName={employeeName}
+                      onOpen={() => navigate({ to: "/leads/$id", params: { id: lead.id } })}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
