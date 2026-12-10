@@ -31,7 +31,13 @@ function CalendarPage() {
   const navigate = useNavigate();
   const { followUpId } = useSearch({ from: "/calendar" });
   const [view, setView] = useState<View>("Monthly");
-  const today = parseISO(new Date().toISOString().slice(0, 10));
+  const todayKey = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const today = parseISO(todayKey);
   const [cursor, setCursor] = useState(today);
   const [selectedDay, setSelectedDay] = useState(today);
   const [detail, setDetail] = useState<FollowUp | null>(null);
@@ -44,7 +50,6 @@ function CalendarPage() {
   const events = (followUpsQuery.data ?? []).filter((followUp) => followUp.employeeId === user?.id);
   const employees = employeesQuery.data ?? [];
   const employeeName = (id: string) => id === user?.id ? user.name : employees.find((e) => e.id === id)?.name ?? "Unassigned";
-  const todayKey = format(today, "yyyy-MM-dd");
 
   const eventsOn = (d: Date) => events.filter((f) => isSameDay(parseISO(f.date), d));
   const monthDays = useMemo(() => {
@@ -81,7 +86,7 @@ function CalendarPage() {
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-border bg-white p-3 shadow-sm sm:p-4">
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-center justify-between gap-1 sm:justify-start sm:gap-2"><Button variant="ghost" size="icon" onClick={() => setCursor(subMonths(cursor, 1))}><ChevronLeft className="size-4" /></Button><p className="min-w-0 truncate px-1 font-display text-base font-bold sm:text-lg">{format(cursor, "MMMM yyyy")}</p><Button variant="ghost" size="icon" onClick={() => setCursor(addMonths(cursor, 1))}><ChevronRight className="size-4" /></Button></div><Tabs value={view} onValueChange={(v) => setView(v as View)} className="w-full sm:w-auto"><TabsList className="grid h-9 w-full grid-cols-4 rounded-xl sm:inline-flex sm:w-auto">{(["Daily", "Weekly", "Monthly", "Today"] as View[]).map((v) => <TabsTrigger key={v} value={v} className="min-w-0 rounded-lg px-2 text-[11px] sm:px-3 sm:text-xs">{v}</TabsTrigger>)}</TabsList></Tabs></div>
-        {view === "Monthly" && <div className="mt-4 grid grid-cols-7 gap-1">{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <p key={d} className="pb-1 text-center text-[11px] font-semibold text-muted-foreground">{d}</p>)}{monthDays.map((d) => { const dayEvents = eventsOn(d); return <div key={d.toISOString()} role="button" tabIndex={0} onClick={() => setSelectedDay(d)} onKeyDown={(e) => e.key === "Enter" && setSelectedDay(d)} className={cn("min-w-0 min-h-[78px] cursor-pointer overflow-hidden sm:min-h-[92px] rounded-xl border border-border/70 p-1.5 text-left transition-colors hover:bg-mint/20", !isSameMonth(d, cursor) && "opacity-45", isSameDay(d, today) && "border-primary/60 bg-mint/25", isSameDay(d, selectedDay) && "ring-2 ring-primary/40")}><span className="text-xs font-semibold">{format(d, "d")}</span><div className="mt-1 space-y-1">{dayEvents.slice(0, 2).map((f) => <EventChip key={f.id} f={f} onClick={() => setDetail(f)} isOwn={f.employeeId === user.id} />)}{dayEvents.length > 2 && <span className="block text-[10px] text-muted-foreground">+{dayEvents.length - 2} more</span>}</div></div>; })}</div>}
+        {view === "Monthly" && <div className="mt-4 grid grid-cols-7 gap-1">{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <p key={d} className="pb-1 text-center text-[11px] font-semibold text-muted-foreground">{d}</p>)}{monthDays.map((d) => { const dayEvents = eventsOn(d); return <div key={d.toISOString()} role="button" tabIndex={0} onClick={() => setSelectedDay(d)} onKeyDown={(e) => e.key === "Enter" && setSelectedDay(d)} className={cn("min-w-0 min-h-[78px] cursor-pointer overflow-hidden sm:min-h-[92px] rounded-xl border border-border/70 p-1.5 text-left transition-colors hover:bg-mint/20", !isSameMonth(d, cursor) && "opacity-45", isSameDay(d, today) && "border-primary/60 bg-mint/25", isSameDay(d, selectedDay) && "ring-2 ring-primary/40")}><span className="text-xs font-semibold">{format(d, "d")}</span><div className="mt-1 space-y-1">{dayEvents.slice(0, 2).map((f) => <EventChip key={f.id} f={f} onClick={() => setDetail(f)} isOwn={f.employeeId === user.id} />)}{dayEvents.length > 2 && <button type="button" className="block text-[10px] font-semibold text-primary hover:underline" onClick={(event) => { event.stopPropagation(); setSelectedDay(d); setView("Daily"); }}>+{dayEvents.length - 2} more</button>}</div></div>; })}</div>}
         {view === "Weekly" && <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-7">{weekDays.map((d) => <div key={d.toISOString()} className="rounded-xl border border-border/70 p-2"><p className="text-xs font-semibold">{format(d, "EEE d")}</p><div className="mt-1.5 space-y-1">{eventsOn(d).map((f) => <EventChip key={f.id} f={f} onClick={() => setDetail(f)} isOwn={f.employeeId === user.id} />)}</div></div>)}</div>}
         {(view === "Daily" || view === "Today") && <div className="mt-4 space-y-2"><p className="text-sm font-semibold">{format(view === "Today" ? today : selectedDay, "EEEE, d MMMM yyyy")}</p>{eventsOn(view === "Today" ? today : selectedDay).map((f) => <button key={f.id} onClick={() => setDetail(f)} className={cn("grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-xl border px-3 py-2.5 text-left", EVENT_COLORS[f.status])}><span className="min-w-0"><span className="block truncate text-sm font-semibold">{f.employeeId === user.id && "★ "}{f.title}</span><span className="block break-words text-xs opacity-80">{formatTime(f.time)} · {f.relatedName} · {employeeName(f.employeeId)}</span></span><StatusChip value={f.priority} /></button>)}{eventsOn(view === "Today" ? today : selectedDay).length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nothing scheduled for this day.</p>}</div>}
       </div>
