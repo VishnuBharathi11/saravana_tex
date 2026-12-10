@@ -22,7 +22,7 @@ import { canDeleteRecord } from "@/lib/permissions";
 import { toast } from "sonner";
 import type { Lead, Order, OrderStatus } from "@/types";
 import { formatDate, formatDateTime, formatTime } from "@/lib/date-time";
-import { compareOrdersByStatusAndDate, displayOrderStatus } from "@/lib/order-status";
+import { ORDER_STATUS_RANK, compareOrdersByStatusAndDate, displayOrderStatus } from "@/lib/order-status";
 export const Route = createFileRoute("/dashboard")({ head: () => ({ meta: [{ title: "Dashboard · Saravana Traders CRM" }, { name: "description", content: "Business overview with orders, customers, leads, revenue and follow-up KPIs." }] }), component: DashboardPage });
 const TODAY = new Date().toISOString().slice(0, 10);
 const ORDER_STATUSES: OrderStatus[] = ["Pending", "Confirmed", "Cancel"];
@@ -75,7 +75,7 @@ function DashboardPage() {
       return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
     });
 }, [board, employees, leads, orderBoard, orders]);
-  const boardColumns: Column<Lead>[] = board === "orders" ? [{ key: "phone", header: "Order ID" }, { key: "name", header: "Customer" }, { key: "company", header: "Company" }, { key: "material", header: "Items" }, { key: "feedback", header: "Status", value: (r) => r.feedback, sortValue: (r) => ({ Pending: 1, Confirmed: 2, Cancel: 3 }[r.feedback] ?? 99), render: (r) => {
+  const boardColumns: Column<Lead>[] = board === "orders" ? [{ key: "phone", header: "Order ID" }, { key: "name", header: "Customer" }, { key: "company", header: "Company" }, { key: "material", header: "Items" }, { key: "feedback", header: "Status", value: (r) => r.feedback, sortValue: (r) => ORDER_STATUS_RANK[displayOrderStatus(r.feedback)] ?? 4, render: (r) => {
       const order = orders.find((item) => item.id === r.id);
       if (!order) return <StatusChip value={r.feedback} />;
       return (
