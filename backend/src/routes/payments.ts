@@ -31,7 +31,6 @@ const paymentSelect = [
   "FROM orders o",
   "INNER JOIN customers c ON c.id = o.customer_id",
   "LEFT JOIN order_items oi ON oi.order_id = o.id",
-  "GROUP BY o.id",
 ].join("\n");
 
 function toPayment(row: any) {
@@ -53,7 +52,7 @@ function toPayment(row: any) {
 payments.get("/", async (c) => {
   const db = c.env.saravana_traders_db;
   const result = await db.prepare(
-    paymentSelect + " ORDER BY CASE o.payment_status WHEN 'Pending' THEN 1 WHEN 'Partial' THEN 2 ELSE 3 END, o.created_at DESC"
+    paymentSelect + " GROUP BY o.id ORDER BY CASE o.payment_status WHEN 'Pending' THEN 1 WHEN 'Partial' THEN 2 ELSE 3 END, o.created_at DESC"
   ).all();
   return c.json({ success: true, data: result.results.map(toPayment) });
 });
@@ -85,7 +84,7 @@ payments.patch("/:id", async (c) => {
   await db.prepare("UPDATE orders SET payment_status = ? WHERE id = ?")
     .bind(parsed.data.paymentStatus, id).run();
 
-  const row = await db.prepare(paymentSelect + " WHERE o.id = ? LIMIT 1")
+  const row = await db.prepare(paymentSelect + " WHERE o.id = ? GROUP BY o.id LIMIT 1")
     .bind(id).first();
 
   return c.json({ success: true, data: row ? toPayment(row) : null });
