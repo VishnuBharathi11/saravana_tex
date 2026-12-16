@@ -72,9 +72,39 @@ export async function createPaymentDue(input: {
 }
 
 export async function updatePaymentDueStatus(id: string, status: PaymentStatus): Promise<PaymentDueRecord> {
-  const response = await apiRequest<ApiDataResponse<PaymentDueRecord>>("/api/payment-dues/" + id, {
+  const response = await apiRequest<ApiDataResponse<PaymentDueRecord>>("/api/payment-dues/" + id + "/status", {
     method: "PATCH",
     body: JSON.stringify({ status }),
+  });
+  return response.data;
+}
+
+export async function updatePaymentDue(input: {
+  id: string;
+  customerId: string;
+  amount: number;
+  promisedPaymentDate: string;
+  notes?: string;
+}): Promise<PaymentDueRecord> {
+  const response = await apiRequest<ApiDataResponse<PaymentDueRecord>>("/api/payment-dues/" + input.id, {
+    method: "PATCH",
+    body: JSON.stringify({
+      customerId: input.customerId,
+      amount: input.amount,
+      promisedPaymentDate: input.promisedPaymentDate,
+      notes: input.notes ?? "",
+    }),
+  });
+  return response.data;
+}
+
+export async function createPaymentDueFollowUp(
+  id: string,
+  input: { date: string; time: string; description?: string },
+): Promise<unknown> {
+  const response = await apiRequest<ApiDataResponse<unknown>>("/api/payment-dues/" + id + "/follow-up", {
+    method: "POST",
+    body: JSON.stringify(input),
   });
   return response.data;
 }
