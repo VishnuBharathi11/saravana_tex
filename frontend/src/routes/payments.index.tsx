@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Search } from "lucide-react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PageHeader } from "@/components/common/glass";
 import { StatusChip } from "@/components/common/status-chip";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRequireAuth } from "@/hooks/use-require-auth";
-import { createPaymentDue, createPaymentDueFollowUp, getPaymentDueCustomers, getPaymentDues, updatePaymentDue, updatePaymentDueStatus, type PaymentDueCustomer, type PaymentDueRecord } from "@/api/payments";
+import { createPaymentDue, createPaymentDueFollowUp, deletePaymentDue, getPaymentDueCustomers, getPaymentDues, updatePaymentDue, updatePaymentDueStatus, type PaymentDueCustomer, type PaymentDueRecord } from "@/api/payments";
 import { formatDate, formatDateTime } from "@/lib/date-time";
 import { TimePicker } from "@/components/ui/time-picker";
 import type { PaymentStatus } from "@/types";
@@ -103,6 +104,7 @@ function PaymentsPage() {
   const [notes, setNotes] = useState("");
 
   const [followUpPayment, setFollowUpPayment] = useState<PaymentDueRecord | null>(null);
+  const [deletePayment, setDeletePayment] = useState<PaymentDueRecord | null>(null);
   const [followUpDate, setFollowUpDate] = useState(todayInIndia());
   const [followUpTime, setFollowUpTime] = useState("10:00");
   const [followUpDescription, setFollowUpDescription] = useState("");
@@ -193,6 +195,17 @@ function PaymentsPage() {
       toast.error(error instanceof Error ? error.message : "Unable to save payment due"),
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: deletePaymentDue,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["payment-dues"] });
+      setDeletePayment(null);
+      toast.success("Payment due deleted");
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "Unable to delete payment due"),
+  });
+
   const followUpMutation = useMutation({
     mutationFn: async () => {
       if (!followUpPayment || !followUpDate || !followUpTime) {
@@ -218,7 +231,7 @@ function PaymentsPage() {
   const rows = useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    return paymentDues.filter((payment) => {
+    const filtered = paymentDues.filter((payment) => {
       const matchesStatus = status === "All" || payment.status === status;
       const matchesSearch =
         !term ||
@@ -227,6 +240,20 @@ function PaymentsPage() {
           .includes(term);
 
       return matchesStatus && matchesSearch;
+    });
+
+    const statusRank: Record<PaymentStatus, number> = {
+      Pending: 1,
+      Partial: 2,
+      Paid: 3,
+    };
+
+    return filtered.slice().sort((a, b) => {
+      const statusDiff = statusRank[a.status] - statusRank[b.status];
+      if (statusDiff !== 0) return statusDiff;
+      const dateDiff = a.promisedPaymentDate.localeCompare(b.promisedPaymentDate);
+      if (dateDiff !== 0) return dateDiff;
+      return b.createdAt.localeCompare(a.createdAt);
     });
   }, [paymentDues, search, status]);
 
@@ -366,7 +393,7 @@ function PaymentsPage() {
                   </Select>
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="mt-3 grid grid-cols-3 gap-2">
                   <Button
                     variant="outline"
                     className="gap-2 rounded-xl"
@@ -380,11 +407,36 @@ function PaymentsPage() {
                   >
                     Follow-up
                   </Button>
+                  <Button
+                    variant="outline"
+                    className="gap-2 rounded-xl text-destructive"
+                    onClick={() => setDeletePayment(payment)}
+                  >
+                    <Trash2 className="size-4" /> Delete
+                  </Button>
                 </div>
               </article>
             ))}
           </div>
         )}
+
+        <ConfirmDialog
+          open={Boolean(deletePayment)}
+          onOpenChange={(open) => {
+            if (!open) setDeletePayment(null);
+          }}
+          title="Delete this payment due?"
+          description={
+            deletePayment
+              ? "The payment due for " + deletePayment.customerName + " will be permanently removed."
+              : ""
+          }
+          confirmLabel={deleteMutation.isPending ? "Deleting..." : "Delete"}
+          destructive
+          onConfirm={() => {
+            if (deletePayment) deleteMutation.mutate(deletePayment.id);
+          }}
+        />
 
         <Dialog
           open={paymentDialogOpen}
