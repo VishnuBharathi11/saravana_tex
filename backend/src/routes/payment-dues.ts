@@ -251,6 +251,29 @@ paymentDues.patch("/:id/status", async (c) => {
   return c.json({ success: true, data: row ? toPaymentDue(row) : null });
 });
 
+paymentDues.delete("/:id", async (c) => {
+  const id = c.req.param("id");
+
+  const existing = await c.env.saravana_traders_db
+    .prepare("SELECT id FROM payment_due_records WHERE id = ? LIMIT 1")
+    .bind(id)
+    .first<{ id: string }>();
+
+  if (!existing) {
+    return c.json({ success: false, message: "Payment due not found" }, 404);
+  }
+
+  await c.env.saravana_traders_db
+    .prepare("DELETE FROM payment_due_records WHERE id = ?")
+    .bind(id)
+    .run();
+
+  return c.json({
+    success: true,
+    message: "Payment due deleted successfully",
+  });
+});
+
 paymentDues.post("/:id/follow-up", async (c) => {
   const db = c.env.saravana_traders_db;
   const employee = c.get("employee");
