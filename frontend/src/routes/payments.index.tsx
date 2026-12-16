@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleDollarSign, Plus, Search } from "lucide-react";
+import { Pencil, Plus, Search } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { PageHeader } from "@/components/common/glass";
 import { StatusChip } from "@/components/common/status-chip";
@@ -12,8 +12,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRequireAuth } from "@/hooks/use-require-auth";
-import { createPaymentDue, getPaymentDueCustomers, getPaymentDues, getPayments, updatePaymentDueStatus, updatePaymentStatus, type PaymentDueRecord, type PaymentRecord } from "@/api/payments";
+import { createPaymentDue, createPaymentDueFollowUp, getPaymentDueCustomers, getPaymentDues, updatePaymentDue, updatePaymentDueStatus, type PaymentDueCustomer, type PaymentDueRecord } from "@/api/payments";
 import { formatDate, formatDateTime } from "@/lib/date-time";
+import { TimePicker } from "@/components/ui/time-picker";
 import type { PaymentStatus } from "@/types";
 import { toast } from "sonner";
 
@@ -87,74 +88,24 @@ function PaymentDueCard({
   );
 }
 
-function PaymentCard({
-  payment,
-  onStatusChange,
-}: {
-  payment: PaymentRecord;
-  onStatusChange: (status: PaymentStatus) => void;
-}) {
-  return (
-    <article className="w-full min-w-0 rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-lg font-bold">{payment.id}</p>
-          <p className="truncate text-xs text-muted-foreground">{payment.customerName}</p>
-        </div>
-        <StatusChip value={payment.paymentStatus} />
-      </div>
-
-      <div className="mt-4 space-y-2 text-sm">
-        <div className="flex min-w-0 justify-between gap-3">
-          <span className="text-muted-foreground">Company</span>
-          <span className="min-w-0 truncate font-semibold">{payment.company || "—"}</span>
-        </div>
-        <div className="flex min-w-0 justify-between gap-3">
-          <span className="text-muted-foreground">Order value</span>
-          <span className="font-semibold">{inr(payment.orderValue)}</span>
-        </div>
-        <div className="flex min-w-0 justify-between gap-3">
-          <span className="text-muted-foreground">Delivery</span>
-          <span className="font-semibold">{formatDate(payment.deliveryDate)}</span>
-        </div>
-        <div className="flex min-w-0 justify-between gap-3">
-          <span className="text-muted-foreground">Created</span>
-          <span className="text-right text-xs font-semibold">{formatDateTime(payment.createdAt)}</span>
-        </div>
-      </div>
-
-      <div className="mt-4">
-        <Select value={payment.paymentStatus} onValueChange={(value) => onStatusChange(value as PaymentStatus)}>
-          <SelectTrigger className="h-10 w-full rounded-xl border-0 bg-mint/15">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUSES.filter((status): status is PaymentStatus => status !== "All").map((status) => (
-              <SelectItem key={status} value={status}>{status}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    </article>
-  );
-}
 
 function PaymentsPage() {
   const user = useRequireAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"All" | PaymentStatus>("All");
-  const [addPaymentOpen, setAddPaymentOpen] = useState(false);
+
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [editingPayment, setEditingPayment] = useState<PaymentDueRecord | null>(null);
   const [customerId, setCustomerId] = useState("");
   const [amount, setAmount] = useState("");
   const [promisedPaymentDate, setPromisedPaymentDate] = useState(todayInIndia());
   const [notes, setNotes] = useState("");
 
-  const paymentsQuery = useQuery({
-    queryKey: ["payments"],
-    queryFn: getPayments,
-    enabled: Boolean(user),
-  });
+  const [followUpPayment, setFollowUpPayment] = useState<PaymentDueRecord | null>(null);
+  const [followUpDate, setFollowUpDate] = useState(todayInIndia());
+  const [followUpTime, setFollowUpTime] = useState("10:00");
+  const [followUpDescription, setFollowUpDescription] = useState("");
 
   const paymentDuesQuery = useQuery({
     queryKey: ["payment-dues"],
@@ -165,27 +116,30 @@ function PaymentsPage() {
   const paymentDueCustomersQuery = useQuery({
     queryKey: ["payment-due-customers"],
     queryFn: getPaymentDueCustomers,
-    enabled: Boolean(user && addPaymentOpen),
+    enabled: Boolean(user && paymentDialogOpen),
   });
 
-  const mutation = useMutation({
-    mutationFn: ({ id, paymentStatus }: { id: string; paymentStatus: PaymentStatus }) =>
-      updatePaymentStatus(id, paymentStatus),
-    onSuccess: async (updated) => {
-      queryClient.setQueryData<PaymentRecord[]>(["payments"], (current) =>
-        current?.map((payment) => payment.id === updated.id ? updated : payment) ?? current,
-      );
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["payments"] }),
-        queryClient.invalidateQueries({ queryKey: ["orders"] }),
-        queryClient.invalidateQueries({ queryKey: ["dashboard", "summary"] }),
-      ]);
-      toast.success(`Payment status for ${updated.id} changed to ${updated.paymentStatus}`);
-    },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Unable to update payment status"),
-  });
+  const paymentDues = paymentDuesQuery.data ?? [];
+  const customers = paymentDueCustomersQuery.data ?? [];
 
-  const paymentDueStatusMutation = useMutation({
+  useEffect(() => {
+    if (!paymentDialogOpen) return;
+
+    if (editingPayment) {
+      setCustomerId(editingPayment.customerId);
+      setAmount(String(editingPayment.amount));
+      setPromisedPaymentDate(editingPayment.promisedPaymentDate);
+      setNotes(editingPayment.notes);
+      return;
+    }
+
+    setCustomerId("");
+    setAmount("");
+    setPromisedPaymentDate(todayInIndia());
+    setNotes("");
+  }, [paymentDialogOpen, editingPayment]);
+
+  const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: PaymentStatus }) =>
       updatePaymentDueStatus(id, status),
     onSuccess: async (updated) => {
@@ -193,36 +147,105 @@ function PaymentsPage() {
         current?.map((item) => item.id === updated.id ? updated : item) ?? current,
       );
       await queryClient.invalidateQueries({ queryKey: ["payment-dues"] });
-      toast.success(`Payment due for ${updated.customerName} changed to ${updated.status}`);
+      toast.success("Payment due for " + updated.customerName + " changed to " + updated.status);
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Unable to update payment due"),
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "Unable to update payment due"),
   });
 
-  const createPaymentDueMutation = useMutation({
-    mutationFn: createPaymentDue,
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const parsedAmount = Number(amount);
+
+      if (
+        !customerId ||
+        !Number.isFinite(parsedAmount) ||
+        parsedAmount <= 0 ||
+        !promisedPaymentDate
+      ) {
+        throw new Error("Choose a customer, enter a valid amount, and set the expected payment date");
+      }
+
+      if (editingPayment) {
+        return updatePaymentDue({
+          id: editingPayment.id,
+          customerId,
+          amount: parsedAmount,
+          promisedPaymentDate,
+          notes: notes.trim(),
+        });
+      }
+
+      return createPaymentDue({
+        customerId,
+        amount: parsedAmount,
+        promisedPaymentDate,
+        notes: notes.trim(),
+      });
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["payment-dues"] });
-      setCustomerId("");
-      setAmount("");
-      setPromisedPaymentDate(todayInIndia());
-      setNotes("");
-      setAddPaymentOpen(false);
-      toast.success("Payment due created");
+      setPaymentDialogOpen(false);
+      setEditingPayment(null);
+      toast.success(editingPayment ? "Payment due updated" : "Payment due created");
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Unable to create payment due"),
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "Unable to save payment due"),
   });
 
-  const paymentDues = paymentDuesQuery.data ?? [];
-  const paymentDueCustomers = paymentDueCustomersQuery.data ?? [];
+  const followUpMutation = useMutation({
+    mutationFn: async () => {
+      if (!followUpPayment || !followUpDate || !followUpTime) {
+        throw new Error("Choose a follow-up date and time");
+      }
+
+      return createPaymentDueFollowUp(followUpPayment.id, {
+        date: followUpDate,
+        time: followUpTime,
+        description: followUpDescription.trim(),
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["follow-ups"] });
+      setFollowUpPayment(null);
+      setFollowUpDescription("");
+      toast.success("Payment follow-up created");
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "Unable to create payment follow-up"),
+  });
 
   const rows = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return (paymentsQuery.data ?? []).filter((payment) => {
-      const matchesStatus = status === "All" || payment.paymentStatus === status;
-      const matchesSearch = !term || `${payment.id} ${payment.invoiceNumber} ${payment.customerName} ${payment.company}`.toLowerCase().includes(term);
+
+    return paymentDues.filter((payment) => {
+      const matchesStatus = status === "All" || payment.status === status;
+      const matchesSearch =
+        !term ||
+        (payment.id + " " + payment.customerName + " " + payment.company + " " + payment.notes)
+          .toLowerCase()
+          .includes(term);
+
       return matchesStatus && matchesSearch;
     });
-  }, [paymentsQuery.data, search, status]);
+  }, [paymentDues, search, status]);
+
+  const openCreate = () => {
+    setEditingPayment(null);
+    setPaymentDialogOpen(true);
+  };
+
+  const openEdit = (payment: PaymentDueRecord) => {
+    setEditingPayment(payment);
+    setPaymentDialogOpen(true);
+  };
+
+  const openFollowUp = (payment: PaymentDueRecord) => {
+    setFollowUpPayment(payment);
+    setFollowUpDate(payment.promisedPaymentDate);
+    setFollowUpTime("10:00");
+    setFollowUpDescription("");
+  };
 
   if (!user) return null;
 
@@ -231,25 +254,33 @@ function PaymentsPage() {
       <div className="min-w-0 space-y-4">
         <PageHeader
           title="Payments"
-          subtitle="Track payment status for every order and record customer payment commitments"
+          subtitle="Track customer payment dues and promised payment dates"
           actions={
-            <div className="flex items-center gap-2">
-              <div className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex"><CircleDollarSign className="size-4" /> {rows.length} order payments</div>
-              <Button className="gap-2 rounded-xl" onClick={() => setAddPaymentOpen(true)}>
-                <Plus className="size-4" /> Add Payment Due
-              </Button>
-            </div>
+            <Button className="gap-2 rounded-xl" onClick={openCreate}>
+              <Plus className="size-4" /> Add Payment Due
+            </Button>
           }
         />
 
         <div className="glass rounded-2xl p-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search orders, customers, company..." className="h-11 rounded-xl border-0 bg-white/85 pl-10" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search customers, company, payment notes..."
+              className="h-11 rounded-xl border-0 bg-white/85 pl-10"
+            />
           </div>
           <div className="mt-3 flex items-center gap-2 overflow-x-auto">
             {STATUSES.map((option) => (
-              <Button key={option} variant={status === option ? "default" : "outline"} size="sm" className="shrink-0 rounded-full" onClick={() => setStatus(option)}>
+              <Button
+                key={option}
+                variant={status === option ? "default" : "outline"}
+                size="sm"
+                className="shrink-0 rounded-full"
+                onClick={() => setStatus(option)}
+              >
                 {option}
               </Button>
             ))}
@@ -257,70 +288,131 @@ function PaymentsPage() {
         </div>
 
         {paymentDuesQuery.isPending ? (
-          <div className="glass rounded-2xl p-6 text-sm text-muted-foreground">Loading payment dues...</div>
+          <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">
+            Loading payment dues...
+          </div>
         ) : paymentDuesQuery.isError ? (
-          <div className="glass rounded-2xl p-6 text-sm text-destructive">Payment dues could not be loaded.</div>
-        ) : (
-          <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="text-base font-semibold">Payment dues</p>
-                <p className="text-xs text-muted-foreground">Customer commitments recorded outside the order payment status.</p>
-              </div>
-              <span className="text-xs text-muted-foreground">{paymentDues.length} records</span>
-            </div>
-            {paymentDues.length === 0 ? (
-              <div className="glass rounded-2xl p-6 text-center text-sm text-muted-foreground">
-                No payment dues recorded yet.
-              </div>
-            ) : (
-              <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {paymentDues.map((payment) => (
-                  <PaymentDueCard
-                    key={payment.id}
-                    payment={payment}
-                    onStatusChange={(nextStatus) => paymentDueStatusMutation.mutate({ id: payment.id, status: nextStatus })}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {paymentsQuery.isPending ? (
-          <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">Loading payments...</div>
-        ) : paymentsQuery.isError ? (
           <div className="glass rounded-2xl p-8 text-center">
-            <p className="font-semibold">Payments could not be loaded</p>
-            <p className="mt-1 text-sm text-muted-foreground">{paymentsQuery.error instanceof Error ? paymentsQuery.error.message : "Please try again."}</p>
+            <p className="font-semibold">Payment dues could not be loaded</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {paymentDuesQuery.error instanceof Error
+                ? paymentDuesQuery.error.message
+                : "Please try again."}
+            </p>
           </div>
         ) : rows.length === 0 ? (
-          <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">No payment records found.</div>
+          <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">
+            {paymentDues.length === 0
+              ? "No payment dues recorded yet."
+              : "No payment dues match the current filters."}
+          </div>
         ) : (
           <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {rows.map((payment) => (
-              <PaymentCard
+              <article
                 key={payment.id}
-                payment={payment}
-                onStatusChange={(paymentStatus) => mutation.mutate({ id: payment.id, paymentStatus })}
-              />
+                className="w-full min-w-0 rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-lg font-bold">{payment.customerName}</p>
+                    <p className="truncate text-xs text-muted-foreground">{payment.company || "—"}</p>
+                  </div>
+                  <StatusChip value={payment.status} />
+                </div>
+
+                <div className="mt-4 space-y-2 text-sm">
+                  <div className="flex min-w-0 justify-between gap-3">
+                    <span className="text-muted-foreground">Amount to collect</span>
+                    <span className="font-semibold">₹{payment.amount.toLocaleString("en-IN")}</span>
+                  </div>
+                  <div className="flex min-w-0 justify-between gap-3">
+                    <span className="text-muted-foreground">Expected payment</span>
+                    <span className="font-semibold">{formatDate(payment.promisedPaymentDate)}</span>
+                  </div>
+                  <div className="flex min-w-0 justify-between gap-3">
+                    <span className="text-muted-foreground">Created</span>
+                    <span className="text-right text-xs font-semibold">{formatDateTime(payment.createdAt)}</span>
+                  </div>
+                  {payment.notes && (
+                    <div className="rounded-xl bg-white/60 px-3 py-2 text-xs text-muted-foreground">
+                      {payment.notes}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4">
+                  <Select
+                    value={payment.status}
+                    onValueChange={(value) =>
+                      statusMutation.mutate({
+                        id: payment.id,
+                        status: value as PaymentStatus,
+                      })
+                    }
+                  >
+                    <SelectTrigger className="h-10 w-full rounded-xl border-0 bg-mint/15">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUSES.filter(
+                        (option): option is PaymentStatus => option !== "All",
+                      ).map((option) => (
+                        <SelectItem key={option} value={option}>
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Button
+                    variant="outline"
+                    className="gap-2 rounded-xl"
+                    onClick={() => openEdit(payment)}
+                  >
+                    <Pencil className="size-4" /> Edit
+                  </Button>
+                  <Button
+                    className="rounded-xl"
+                    onClick={() => openFollowUp(payment)}
+                  >
+                    Follow-up
+                  </Button>
+                </div>
+              </article>
             ))}
           </div>
         )}
-        <Dialog open={addPaymentOpen} onOpenChange={setAddPaymentOpen}>
+
+        <Dialog
+          open={paymentDialogOpen}
+          onOpenChange={(open) => {
+            setPaymentDialogOpen(open);
+            if (!open) setEditingPayment(null);
+          }}
+        >
           <DialogContent className="w-[calc(100vw-32px)] max-w-lg rounded-2xl bg-white">
             <DialogHeader>
-              <DialogTitle>Add payment due</DialogTitle>
+              <DialogTitle>{editingPayment ? "Edit payment due" : "Add payment due"}</DialogTitle>
             </DialogHeader>
+
             <div className="grid gap-3">
               <div className="space-y-1.5">
                 <Label>Customer</Label>
                 <Select value={customerId} onValueChange={setCustomerId}>
                   <SelectTrigger className="h-10 border-0 bg-white/70">
-                    <SelectValue placeholder={paymentDueCustomersQuery.isPending ? "Loading customers..." : "Choose customer"} />
+                    <SelectValue
+                      placeholder={
+                        paymentDueCustomersQuery.isPending
+                          ? "Loading customers..."
+                          : "Choose customer"
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent className="max-h-72">
-                    {paymentDueCustomers.map((customer) => (
+                    {customers.map((customer: PaymentDueCustomer) => (
                       <SelectItem key={customer.id} value={customer.id}>
                         {customer.name} · {customer.company}
                       </SelectItem>
@@ -328,39 +420,118 @@ function PaymentsPage() {
                   </SelectContent>
                 </Select>
               </div>
+
               <div className="space-y-1.5">
                 <Label>Amount to collect (₹)</Label>
-                <Input type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} className="h-10 border-0 bg-white/70" placeholder="Enter amount" />
+                <Input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                  className="h-10 border-0 bg-white/70"
+                  placeholder="Enter amount"
+                />
               </div>
+
               <div className="space-y-1.5">
                 <Label>Expected payment date</Label>
-                <Input type="date" value={promisedPaymentDate} onChange={(event) => setPromisedPaymentDate(event.target.value)} className="h-10 border-0 bg-white/70" />
-                <p className="text-[11px] text-muted-foreground">Use the date the customer said they expect to pay, such as 3 or 5 days from now.</p>
+                <Input
+                  type="date"
+                  value={promisedPaymentDate}
+                  onChange={(event) => setPromisedPaymentDate(event.target.value)}
+                  className="h-10 border-0 bg-white/70"
+                />
               </div>
+
               <div className="space-y-1.5">
                 <Label>Notes</Label>
-                <Textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} className="border-0 bg-white/70" placeholder="Optional payment commitment details" />
+                <Textarea
+                  rows={3}
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                  className="border-0 bg-white/70"
+                  placeholder="Optional payment commitment details"
+                />
               </div>
             </div>
+
             <DialogFooter>
-              <Button variant="ghost" onClick={() => setAddPaymentOpen(false)} disabled={createPaymentDueMutation.isPending}>Cancel</Button>
               <Button
-                onClick={() => {
-                  const parsedAmount = Number(amount);
-                  if (!customerId || !Number.isFinite(parsedAmount) || parsedAmount <= 0 || !promisedPaymentDate) {
-                    toast.error("Choose a customer, enter a valid amount, and set the expected payment date");
-                    return;
-                  }
-                  createPaymentDueMutation.mutate({
-                    customerId,
-                    amount: parsedAmount,
-                    promisedPaymentDate,
-                    notes: notes.trim(),
-                  });
-                }}
-                disabled={createPaymentDueMutation.isPending || paymentDueCustomersQuery.isPending}
+                variant="ghost"
+                onClick={() => setPaymentDialogOpen(false)}
+                disabled={saveMutation.isPending}
               >
-                {createPaymentDueMutation.isPending ? "Saving..." : "Save payment due"}
+                Cancel
+              </Button>
+              <Button
+                onClick={() => saveMutation.mutate()}
+                disabled={saveMutation.isPending || paymentDueCustomersQuery.isPending}
+              >
+                {saveMutation.isPending
+                  ? "Saving..."
+                  : editingPayment
+                    ? "Save changes"
+                    : "Save payment due"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog
+          open={Boolean(followUpPayment)}
+          onOpenChange={(open) => {
+            if (!open) setFollowUpPayment(null);
+          }}
+        >
+          <DialogContent className="w-[calc(100vw-32px)] max-w-lg rounded-2xl bg-white">
+            <DialogHeader>
+              <DialogTitle>
+                {"Add payment follow-up" + (followUpPayment ? " · " + followUpPayment.customerName : "")}
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Date</Label>
+                <Input
+                  type="date"
+                  value={followUpDate}
+                  onChange={(event) => setFollowUpDate(event.target.value)}
+                  className="h-10 border-0 bg-white/70"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Time</Label>
+                <TimePicker value={followUpTime} onChange={setFollowUpTime} />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>Description</Label>
+                <Textarea
+                  rows={3}
+                  value={followUpDescription}
+                  onChange={(event) => setFollowUpDescription(event.target.value)}
+                  className="border-0 bg-white/70"
+                  placeholder="Optional payment follow-up details"
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                variant="ghost"
+                onClick={() => setFollowUpPayment(null)}
+                disabled={followUpMutation.isPending}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => followUpMutation.mutate()}
+                disabled={followUpMutation.isPending}
+              >
+                {followUpMutation.isPending ? "Saving..." : "Save follow-up"}
               </Button>
             </DialogFooter>
           </DialogContent>
