@@ -21,6 +21,7 @@ import employees from "./routes/employees";
 import notifications from "./routes/notifications";
 import dashboard from "./routes/dashboard";
 import payments from "./routes/payments";
+import paymentDues from "./routes/payment-dues";
 import { requireAuth } from './middleware/auth';
 import { requireAdmin } from './middleware/roles';
 
@@ -96,6 +97,7 @@ app.route("/api/employees", employees);
 app.route("/api/notifications", notifications);
 app.route("/api/dashboard", dashboard);
 app.route("/api/payments", payments);
+app.route("/api/payment-dues", paymentDues);
 
 export default app;
 
