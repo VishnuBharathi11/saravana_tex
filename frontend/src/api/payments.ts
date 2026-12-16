@@ -108,3 +108,9 @@ export async function createPaymentDueFollowUp(
   });
   return response.data;
 }
+
+export async function deletePaymentDue(id: string): Promise<void> {
+  await apiRequest<{ success: true; message: string }>("/api/payment-dues/" + id, {
+    method: "DELETE",
+  });
+}
