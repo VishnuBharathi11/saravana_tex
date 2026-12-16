@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRequireAuth } from "@/hooks/use-require-auth";
-import { createPaymentDue, getPaymentDueCustomers, getPaymentDues, getPayments, updatePaymentDueStatus, updatePaymentStatus, type PaymentDueRecord, type PaymentDueCustomer, type PaymentRecord } from "@/api/payments";
+import { createPaymentDue, getPaymentDueCustomers, getPaymentDues, getPayments, updatePaymentDueStatus, updatePaymentStatus, type PaymentDueRecord, type PaymentRecord } from "@/api/payments";
 import { formatDate, formatDateTime } from "@/lib/date-time";
 import type { PaymentStatus } from "@/types";
 import { toast } from "sonner";
