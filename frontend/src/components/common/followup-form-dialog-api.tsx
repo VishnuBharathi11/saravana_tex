@@ -26,7 +26,7 @@ import { createFollowUp, updateFollowUp, type CreateFollowUpInput } from "@/api/
 import { getCustomers } from "@/api/customers";
 import { getLeads } from "@/api/leads";
 import { getOrders } from "@/api/orders";
-import type { Customer, FollowUp, FollowUpStatus, Lead, Order, Priority } from "@/types";
+import type { Customer, Employee, FollowUp, FollowUpStatus, Lead, Order, Priority } from "@/types";
 import { TimePicker } from "@/components/ui/time-picker";
 
 const STATUSES: FollowUpStatus[] = [
@@ -39,6 +39,7 @@ const STATUSES: FollowUpStatus[] = [
   "Missed",
 ];
 const PRIORITIES: Priority[] = ["Low", "Medium", "High"];
+const EMPTY_EMPLOYEES: Employee[] = [];
 export interface FollowUpTarget {
   id: string;
   name: string;
@@ -90,7 +91,7 @@ export function FollowUpFormDialogApi({
     queryFn: getOrders,
     enabled: Boolean(user && (user.role === "Admin" || user.role === "Sales Manager") && !target && !existing),
   });
-  const employees = employeesQuery.data ?? [];
+  const employees = employeesQuery.data ?? EMPTY_EMPLOYEES;
   const [selected, setSelected] = useState<FollowUpTarget | undefined>(target);
   const [form, setForm] = useState<FollowUpFormState>({
     title: "",
